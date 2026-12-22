@@ -1,31 +1,14 @@
 import { PLATFORMS, buildCacheKey } from '../../core/platforms.mjs';
 import { getPendingRequest } from '../../core/requests.mjs';
 import { incrementUserRequests } from '../../core/users.mjs';
-import { getQuotaFor, isAdmin, safeAnswer, safeSend } from '../helpers.mjs';
+import { getQuotaFor, safeAnswer, safeSend } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
 import * as kb from '../keyboards.mjs';
 import { editMessageSafe, describeTelegramError } from '../../download/deliver.mjs';
 import { escapeHtml, truncate } from '../../util/format.mjs';
 import { handleAdminCallback } from './admin.mjs';
-import { showUserMenu, handleLanguageCallback } from './user.mjs';
+import { showUserMenu, showStartPanel, handleLanguageCallback } from './user.mjs';
 import { t } from '../../i18n/index.mjs';
-
-async function handleHelp(ctx, deps) {
-  const lang = ctx.lang;
-  const quota = await getQuotaFor(ctx.from.id, deps);
-  const text = texts.helpText(lang, {
-    settings: deps.settings.all(),
-    requiredChats: deps.subscriptions.listChats(),
-    quota,
-  });
-  const chatId = ctx.callbackQuery.message?.chat?.id;
-  const messageId = ctx.callbackQuery.message?.message_id;
-  if (chatId && messageId) {
-    await editMessageSafe(deps.bot, chatId, messageId, text, {
-      reply_markup: kb.mainMenuKeyboard(lang, { isAdmin: isAdmin(ctx.from.id, deps) }),
-    });
-  }
-}
 
 async function handleGo(ctx, deps, reqId, mode) {
   const uid = ctx.from.id;
@@ -141,11 +124,11 @@ async function handleGo(ctx, deps, reqId, mode) {
   await safeAnswer(ctx);
   incrementUserRequests(deps.db, uid);
   const job = result.job;
-  const info = PLATFORMS[job.platform] || PLATFORMS.generic;
+  const platformKey = PLATFORMS[job.platform] ? job.platform : 'generic';
   const jobLine = t(lang, 'common.job_line', { jobId: job.id });
   const queuedText = result.duplicate
     ? `${t(lang, 'link.waiting_title')}\n${t(lang, 'link.waiting_body')}\n${jobLine}`
-    : `${t(lang, 'link.queued_title')}\n${info.emoji} ${escapeHtml(t(lang, `platforms.${PLATFORMS[job.platform] ? job.platform : 'generic'}`))} • ${texts.modeLabel(lang, mode)}\n${jobLine}`;
+    : `${t(lang, 'link.queued_title')}\n${escapeHtml(t(lang, `platforms.${platformKey}`))} • ${texts.modeLabel(lang, mode)}\n${jobLine}`;
   await editMessageSafe(deps.bot, chatId, messageId, queuedText, { reply_markup: { inline_keyboard: [] } });
 }
 
@@ -193,6 +176,26 @@ async function handleCheckMembership(ctx, deps, reqId) {
   void reqId;
 }
 
+async function handleSubscriptionCheck(ctx, deps) {
+  const uid = ctx.from.id;
+  const lang = ctx.lang;
+  let quota;
+  try {
+    quota = await getQuotaFor(uid, deps, { force: true });
+  } catch {
+    await safeAnswer(ctx, t(lang, 'quota.not_joined_check_failed'), { show_alert: true });
+    return;
+  }
+  if (quota.subscribed) {
+    await safeAnswer(ctx, t(lang, 'quota.joined_ok_alert'));
+    await showUserMenu(ctx, deps, { edit: true });
+    return;
+  }
+  const missingNames = (quota.membership.missing || []).map((c) => c.title || c.username || String(c.chat_id)).join('، ');
+  const missing = missingNames ? t(lang, 'quota.not_joined_in', { missing: missingNames }) : '';
+  await safeAnswer(ctx, t(lang, 'quota.not_joined_alert', { missing }), { show_alert: true });
+}
+
 export function registerCallbackHandler(bot, deps) {
   bot.on('callback_query:data', async (ctx) => {
     const data = ctx.callbackQuery.data || '';
@@ -209,8 +212,13 @@ export function registerCallbackHandler(bot, deps) {
         return;
       }
       if (data === 'help') {
+        // Legacy button from older messages: show the single unified panel.
         await safeAnswer(ctx);
-        await handleHelp(ctx, deps);
+        await showStartPanel(ctx, deps, { edit: true });
+        return;
+      }
+      if (data === 'subchk') {
+        await handleSubscriptionCheck(ctx, deps);
         return;
       }
       if (data === 'langmenu' || data.startsWith('lang:')) {

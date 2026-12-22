@@ -111,7 +111,6 @@ export function setupBot(bot, deps) {
 export async function setBotCommands(bot, logger, fallbackLang = 'ar') {
   const build = (lang) => [
     { command: 'start', description: t(lang, 'commands.start') },
-    { command: 'help', description: t(lang, 'commands.help') },
     { command: 'stats', description: t(lang, 'commands.stats') },
     { command: 'language', description: t(lang, 'commands.language') },
     { command: 'admin', description: t(lang, 'commands.admin') },

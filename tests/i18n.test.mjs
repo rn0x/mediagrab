@@ -69,9 +69,9 @@ test('translation lookup, interpolation and language normalization', () => {
   assert.match(t('en', 'buttons.stats'), /stats/i);
   assert.match(t('ru', 'buttons.stats'), /статистика/i);
   assert.match(t('zh', 'buttons.stats'), /统计/);
-  assert.equal(t('en', 'common.job_line', { jobId: 42 }), '🆔 Request #42');
-  assert.equal(t('ru', 'common.job_line', { jobId: 42 }), '🆔 Запрос #42');
-  assert.equal(t('zh', 'common.job_line', { jobId: 42 }), '🆔 请求 #42');
+  assert.equal(t('en', 'common.job_line', { jobId: 42 }), 'Request #42');
+  assert.equal(t('ru', 'common.job_line', { jobId: 42 }), 'Запрос #42');
+  assert.equal(t('zh', 'common.job_line', { jobId: 42 }), '请求 #42');
   // Unknown language falls back to the default (Arabic).
   assert.equal(t('de', 'buttons.stats'), t('ar', 'buttons.stats'));
   // Missing key falls back to Arabic if present there, otherwise returns the key.
@@ -131,6 +131,29 @@ test('new users get auto-detected language; explicit choice is preserved', () =>
   assert.equal(getUser(db, 902).language, 'zh');
 });
 
+test('catalogs are emoji-free, use the single /start menu and have no internal help notes', () => {
+  const emoji = /[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D]/u;
+  for (const file of localeFiles) {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const [key, value] of Object.entries(data)) {
+      if (key === '_meta') continue;
+      assert.equal(emoji.test(value), false, `${path.basename(file)}:${key} still contains an emoji`);
+    }
+    for (const removed of ['commands.help', 'buttons.help', 'start.platforms1', 'start.platforms2', 'start.join_hint', 'help.title', 'help.quota_free']) {
+      assert.equal(removed in data, false, `${path.basename(file)} should not contain ${removed}`);
+    }
+    for (const key of ['start.welcome', 'start.intro', 'start.platforms', 'start.step1', 'start.step2', 'start.step3', 'start.required_title', 'start.required_body', 'start.required_footer', 'buttons.check_sub', 'buttons.stats', 'buttons.language']) {
+      assert.ok(data[key], `${path.basename(file)} missing ${key}`);
+    }
+    // The consumer-facing start copy must not expose internal cookie/admin details.
+    const startTextAll = Object.entries(data)
+      .filter(([k]) => k.startsWith('start.'))
+      .map(([, v]) => v)
+      .join('\n');
+    assert.equal(/كوكيز|cookie/i.test(startTextAll), false, `${path.basename(file)} start text leaks cookie/admin internals`);
+  }
+});
+
 test('localized settings, errors and texts work per language', () => {
   const db = openDatabase(':memory:');
   const settings = new Settings(db);
@@ -158,29 +181,57 @@ test('localized settings, errors and texts work per language', () => {
   }
 
   const quota = { used: 1, limit: 5, remaining: 4, subscribed: false, membership: { ok: true, missing: [], chats: [] }, settings: { freeDailyQuota: 5, subscribedDailyQuota: 50 } };
-  assert.match(texts.startText('en', { firstName: 'Ali', quota, hasRequiredChats: false, cacheTtlHours: 24 }), /Welcome/);
-  assert.match(texts.startText('ru', { firstName: 'Ali', quota, hasRequiredChats: false, cacheTtlHours: 24 }), /Привет/);
-  assert.match(texts.startText('zh', { firstName: 'Ali', quota, hasRequiredChats: false, cacheTtlHours: 24 }), /你好/);
-  assert.ok(texts.startText('en', { firstName: '<Ali>', quota, hasRequiredChats: true, cacheTtlHours: 12 }).includes('&lt;Ali&gt;'));
+  assert.match(texts.startText('en', { firstName: 'Ali', quota, cacheTtlHours: 24 }), /Welcome, Ali/);
+  assert.match(texts.startText('ru', { firstName: 'Ali', quota, cacheTtlHours: 24 }), /Здравствуйте, Ali/);
+  assert.match(texts.startText('zh', { firstName: 'Ali', quota, cacheTtlHours: 24 }), /你好，Ali/);
+  assert.equal(/cookie|admin|queue/i.test(texts.startText('en', { firstName: 'Ali', quota, cacheTtlHours: 24 })), false);
+
+  const startWithChannels = texts.startText('en', {
+    firstName: '<Ali>',
+    quota,
+    requiredChats: [{ chat_id: 1, title: '<Channel>', invite_link: 'https://t.me/x' }],
+    cacheTtlHours: 12,
+  });
+  assert.ok(startWithChannels.includes('&lt;Ali&gt;'));
+  assert.ok(startWithChannels.includes('&lt;Channel&gt;'));
+  assert.ok(startWithChannels.includes('Higher quota'));
+  assert.ok(startWithChannels.includes('50 links per day'));
+  assert.ok(startWithChannels.includes('I have subscribed'));
+  assert.equal(texts.startText('en', { firstName: 'Ali', quota: { ...quota, subscribed: true }, requiredChats: [{ chat_id: 1, title: 'Chan' }], cacheTtlHours: 12 }).includes('refresh your quota'), false);
+  assert.equal(typeof texts.helpText, 'undefined');
 
   const settingsAll = settings.all();
-  assert.match(texts.helpText('ru', { settings: settingsAll, requiredChats: [], quota }).slice(0, 80), /Помощь/);
-  assert.match(texts.helpText('zh', { settings: settingsAll, requiredChats: [{ chat_id: 1, title: 'قناة' }], quota }), /قناة/);
   assert.match(texts.adminHomeText('en', { queueCounts: { queued: 1, processing: 2, waiting: 3, done: 0, failed: 0 }, memory: { rss: 10, heapUsed: 5 }, uptimeSeconds: 65, settings: settingsAll, cacheStats: { count: 2, bytes: 100 } }), /Admin panel/);
   assert.match(texts.adminSettingsText('zh', { settings: settingsAll, page: 0, pageSize: 8 }), /机器人设置/);
 
   const menuEn = JSON.stringify(kb.mainMenuKeyboard('en', { isAdmin: false }));
   assert.match(menuEn, /My stats/);
   assert.match(menuEn, /Language/);
-  const langKb = kb.languageKeyboard('ar');
-  assert.ok(JSON.stringify(langKb).includes('lang:en'));
-  assert.ok(JSON.stringify(langKb).includes('English'));
-  assert.ok(JSON.stringify(langKb).includes('Русский'));
-  assert.ok(JSON.stringify(langKb).includes('简体中文'));
+  assert.equal(/help/i.test(menuEn), false);
+  assert.equal(/[\p{Extended_Pictographic}]/u.test(menuEn), false);
+  const menuWithChannels = kb.mainMenuKeyboard('en', {
+    isAdmin: true,
+    requiredChats: [{ chat_id: -1001, title: 'GrabNest News', invite_link: 'https://t.me/grabnest_news' }],
+  });
+  const menuJson = JSON.stringify(menuWithChannels);
+  assert.ok(menuJson.includes('https://t.me/grabnest_news'));
+  assert.ok(menuJson.includes('subchk'));
+  assert.ok(menuJson.includes('I have subscribed'));
+  assert.ok(menuJson.includes('ad:home'));
+  const menuNoChannels = JSON.stringify(kb.mainMenuKeyboard('en', { isAdmin: false }));
+  assert.equal(menuNoChannels.includes('subchk'), false);
+
+  const langKb = JSON.stringify(kb.languageKeyboard('ar'));
+  assert.ok(langKb.includes('lang:en'));
+  assert.ok(langKb.includes('English'));
+  assert.ok(langKb.includes('Русский'));
+  assert.ok(langKb.includes('简体中文'));
+  assert.equal(/[\p{Extended_Pictographic}]/u.test(langKb), false);
 
   const captionEn = buildCaption({ lang: 'en', platform: 'youtube', meta: {}, items: [{}, {}], totalBytes: 2048, mode: 'video' });
   assert.match(captionEn, /YouTube — Downloaded/);
   assert.match(captionEn, /2 file/);
+  assert.equal(/[\p{Extended_Pictographic}]/u.test(captionEn), false);
   const captionRu = buildCaption({ lang: 'ru', platform: 'tiktok', meta: {}, items: [{}], totalBytes: 10, mode: 'audio' });
   assert.match(captionRu, /Аудиофайл/);
   const captionZh = buildCaption({ lang: 'zh', platform: 'instagram', meta: { title: '标题', uploader: '作者' }, items: [{}], totalBytes: 10, mode: 'video' });

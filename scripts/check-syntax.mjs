@@ -22,11 +22,11 @@ for (const file of files) {
   const res = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (res.status !== 0) {
     failed += 1;
-    console.error(`❌ ${path.relative(root, file)}\n${res.stderr}`);
+    console.error(`[x] ${path.relative(root, file)}\n${res.stderr}`);
   }
 }
 if (failed > 0) {
   console.error(`\n${failed} file(s) failed syntax check.`);
   process.exit(1);
 }
-console.log(`✅ Syntax OK for ${files.length} files.`);
+console.log(`[ok] Syntax OK for ${files.length} files.`);

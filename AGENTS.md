@@ -8,7 +8,7 @@ UI strings live in `locales/*.json` (drop in a new JSON file to add a language â
 
 ```bash
 npm install                 # only dependency: grammy
-npm test                    # node --test "tests/*.test.mjs"  (45 tests incl. i18n parity)
+npm test                    # node --test "tests/*.test.mjs"  (51 tests incl. i18n parity)
 npm run check               # node --check on every .mjs file
 npm run doctor              # environment / tools / DB health report
 npm start                   # run the bot (needs BOT_TOKEN + ADMIN_IDS, or test with SKIP_TOOLS_BOOTSTRAP=true)
@@ -54,7 +54,9 @@ bootstrap/update `gallery-dl` in a venv. Docker: `docker compose up -d --build`.
 
 | Pattern | Handler | Purpose |
 |---|---|---|
-| `me`, `help` | `handlers/callbacks.mjs` | User stats / help panels (edit main menu message) |
+| `me` | `handlers/callbacks.mjs` | User stats + main menu (edit message); the single `/start` screen is the only help/landing panel |
+| `subchk` | `handlers/callbacks.mjs` | Force re-check required-channel membership from the main menu; on success edits to fresh stats + new quota |
+| `help` (legacy) | `handlers/callbacks.mjs` | Compatibility for old "Help" buttons: edits the message to the unified `/start` panel |
 | `langmenu`, `lang:<code>` | `handlers/user.mjs` (routed from `callbacks.mjs`) | Language picker / switch `users.language` (supports ar, en, ru, zh, + any `locales/*.json`) |
 | `go:<reqId>:video\|audio` | `handlers/callbacks.mjs` | Start download from a pending request (quota + membership + queue) |
 | `no:<reqId>` | `handlers/callbacks.mjs` | Cancel pending request |

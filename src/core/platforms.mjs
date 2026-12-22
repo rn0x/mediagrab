@@ -3,14 +3,14 @@ import { sha256Hex } from '../util/time.mjs';
 import { t, normalizeLanguage, defaultLanguage } from '../i18n/index.mjs';
 
 export const PLATFORMS = {
-  youtube: { name: 'يوتيوب', emoji: '▶️' },
-  tiktok: { name: 'تيك توك', emoji: '🎬' },
-  instagram: { name: 'إنستقرام', emoji: '📸' },
-  facebook: { name: 'فيسبوك', emoji: '📘' },
-  pinterest: { name: 'بنترست', emoji: '📌' },
-  snapchat: { name: 'سناب شات', emoji: '👻' },
-  twitter: { name: 'X (تويتر)', emoji: '🐦' },
-  generic: { name: 'موقع آخر', emoji: '🌐' },
+  youtube: { name: 'يوتيوب' },
+  tiktok: { name: 'تيك توك' },
+  instagram: { name: 'إنستقرام' },
+  facebook: { name: 'فيسبوك' },
+  pinterest: { name: 'بنترست' },
+  snapchat: { name: 'سناب شات' },
+  twitter: { name: 'X (تويتر)' },
+  generic: { name: 'موقع آخر' },
 };
 
 export const SUPPORTED_PLATFORMS = ['youtube', 'tiktok', 'instagram', 'facebook', 'pinterest', 'snapchat', 'twitter'];
@@ -360,7 +360,6 @@ export function analyzeLink(rawUrl, lang = undefined) {
     ok: true,
     platform,
     platformName: t(L, `platforms.${PLATFORMS[platform] ? platform : 'generic'}`),
-    platformEmoji: PLATFORMS[platform] ? PLATFORMS[platform].emoji : PLATFORMS.generic.emoji,
     canonicalUrl,
     kind: 'post',
     rawUrl,
@@ -427,5 +426,5 @@ export function buildCacheKey(platform, canonicalUrl, mode, settings) {
 
 export function platformLabel(platform) {
   const info = PLATFORMS[platform] || PLATFORMS.generic;
-  return `${info.emoji} ${info.name}`;
+  return info.name;
 }

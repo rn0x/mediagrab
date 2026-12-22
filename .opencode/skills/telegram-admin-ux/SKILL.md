@@ -8,7 +8,8 @@ description: "Guidelines and registries for the Arabic Telegram bot UX: grammY h
 ## Ground rules
 
 - **Multilingual UI (ar default, en, ru, zh + drop-in locales)**: every string lives in `locales/<lang>.json` (flat dot keys) and is read via `t(lang, key, vars)` from `src/i18n/index.mjs`. Do NOT hardcode user/admin text in handlers. `ctx.lang` is set by middleware for every update; text builders in `texts.mjs` and keyboard builders in `keyboards.mjs` take `lang` as their first argument. Admin notifications use `Notifier.sendLocalized((lang) => ...)`; worker status/caption text uses `worker._lang(job)`. Pass user/platform values already escaped (`escapeHtml`) as `vars`; placeholders must stay identical across all locale files (enforced by `tests/i18n.test.mjs`). Load the `i18n-translations` skill when adding keys or languages.
-- **Concise, friendly tone** with emojis as visual anchors; Arabic is the reference catalog.
+- **Clean text & single menu:** userland has only `/start` (everything: intro, steps, quota, required channels), `/stats`, `/language` and admin commands. `/help` is an unlisted alias of `/start`. No emojis in UI catalogs or generated text — only plain typographic symbols (`•`, `—`, `✓`/`×` in buttons); the i18n test rejects pictographic emojis. Do not expose internal/admin details (cookies, queue, POT, etc.) in user-facing start copy.
+- **Concise, friendly tone** without emoji decoration; Arabic is the reference catalog.
 - Always send with `parse_mode: 'HTML'` and `link_preview_options: { is_disabled: true }`. Escape dynamic values with `escapeHtml()`; build text with `truncate(raw, n)` **before** escaping. Never slice HTML after escaping (can break entities/tags).
 - Use `safeReply` / `safeSend` / `safeAnswer` / `editMessageSafe` / `callTelegram` from `bot/helpers.mjs` and `download/deliver.mjs`. `callTelegram` retries 429 (`retry_after`, capped 30s) and 5xx twice.
 - Every callback must be answered (`ctx.api.answerCallbackQuery`). Alerts use `{ show_alert: true }` for errors/quota; silent ack (`safeAnswer(ctx)`) for navigation.
@@ -19,7 +20,7 @@ description: "Guidelines and registries for the Arabic Telegram bot UX: grammY h
 ## Handler registration order (`src/bot/bot.mjs`)
 
 1. Private-only filter, user upsert (`ctx.userRow`), blocked/temp-block check (admins bypass), admin session middleware.
-2. `registerUserHandlers` (commands `/start`, `/help`, `/stats`).
+2. `registerUserHandlers` (commands `/start`, alias `/help` → same panel, `/stats`, `/language`).
 3. `registerAdminHandlers` (commands `/admin`, `/cancel`, `/block`, `/unblock`, `/info`).
 4. `registerLinkHandler` (`bot.on('message:text')` — MUST be last among text handlers; matched commands do not fall through in grammY, but any unregistered command hits this handler and gets "أمر غير معروف").
 5. `registerCallbackHandler` (`bot.on('callback_query:data')` — routes `ad:*` to `handleAdminCallback`).
@@ -30,8 +31,9 @@ description: "Guidelines and registries for the Arabic Telegram bot UX: grammY h
 ### User side (`handlers/callbacks.mjs`)
 | Data | Action |
 |---|---|
-| `me` | Edit main-menu message to personal stats + quota, keep main menu keyboard |
-| `help` | Edit message to help text (platforms, quotas, required chats, usage) |
+| `me` | Edit the message to the single unified panel (`showUserMenu`/`showStartPanel` style): welcome/steps, today's quota, main menu keyboard |
+| `subchk` | Force re-check required-channel membership; on success answer + edit message with refreshed stats/quota; otherwise alert with missing channels |
+| `help` (legacy) | Old "Help" buttons from before the single-menu UX: edit message to the unified `/start` panel (not advertised anywhere) |
 | `langmenu` | Edit message to language picker (`kb.languageKeyboard(lang)`, one button per `locales/*.json`, callback `lang:<code>`) |
 | `lang:<code>` | Set `users.language = code`, set `ctx.lang`, edit menu in the new language, answer with `language.changed` |
 | `go:<reqId>:video` | Validate pending request → membership/quota → enqueue → edit card to queue/waiting state |
@@ -42,9 +44,10 @@ description: "Guidelines and registries for the Arabic Telegram bot UX: grammY h
 Pending requests: created with 15 min TTL for link cards, 1h TTL for post-delivery toggle buttons. Quota is charged only when a job is actually enqueued; `pending_requests.used_at` is set inside the same transaction.
 
 Quota UX:
-- Card shows `📊 حصتك اليوم: used/limit • المتبقي: remaining`; if zero and required chats exist, card warns and button press shows join prompt (`joinKeyboard(chats, reqId)` — URL buttons + "✅ تحققت من الاشتراك").
+- Card shows `حصتك اليوم: used/limit • المتبقي: remaining`; if zero and required chats exist, card warns and button press shows join prompt (`joinKeyboard(chats, reqId)` — URL buttons + «تحققت من الاشتراك»). Main menu keyboard (`mainMenuKeyboard(lang, {isAdmin, requiredChats})`) also includes required-channel URL buttons and a `subchk` button, so `/start` is the only screen users need.
+- `/start` copy is user-facing only: intro, 3 usage steps, today's quota, optional required channels section + "higher quota" hint. Never mention cookies, admin tools, queue/POT internals, or implementation details there. No emojis in catalogs or UI strings (only plain symbols `• — ✓ ×`).
 - Limits: free = `freeDailyQuota`, subscribed (member of ALL required chats) = `subscribedDailyQuota`. Day boundary uses settings `timezone` (`dayKey`).
-- Failed jobs refund automatically (message includes "♻️ تم إرجاع الحصة المستخدمة.").
+- Failed jobs refund automatically (message includes the refund line from `job.refund_line`).
 
 ### Admin panel (`handlers/admin.mjs`)
 | Data | Behavior |

@@ -206,16 +206,16 @@ export async function prepareMedia({ files, tools, signal }) {
   return items;
 }
 
-export function buildCaption({ lang = 'ar', platform = 'generic', platformEmoji = '📥', meta = {}, items = [], totalBytes = 0, mode = 'video' }) {
+export function buildCaption({ lang = 'ar', platform = 'generic', meta = {}, items = [], totalBytes = 0, mode = 'video' }) {
   const L = normalizeLanguage(lang) || defaultLanguage();
   const platformLabel = t(L, `platforms.${platform}`);
   const title = meta.title
     ? truncate(meta.title, 150)
     : t(L, mode === 'audio' ? 'caption.default_audio' : 'caption.default_video', { platform: platformLabel });
-  const lines = [`${mode === 'audio' ? '🎵' : platformEmoji || '📥'} <b>${escapeHtml(title)}</b>`];
-  if (meta.uploader) lines.push(`👤 ${escapeHtml(truncate(meta.uploader, 60))}`);
+  const lines = [`<b>${escapeHtml(title)}</b>`];
+  if (meta.uploader) lines.push(escapeHtml(truncate(meta.uploader, 60)));
   if (meta.description && meta.description !== meta.title) {
-    lines.push(`📝 ${escapeHtml(truncate(meta.description, 180))}`);
+    lines.push(escapeHtml(truncate(meta.description, 180)));
   }
   lines.push(t(L, 'caption.files', { count: items.length, size: formatBytes(totalBytes) }));
   return lines.join('\n');

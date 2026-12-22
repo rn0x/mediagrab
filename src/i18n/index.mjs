@@ -32,7 +32,7 @@ function readLocales() {
           code,
           name: String(metaIn.name || code),
           nativeName: String(metaIn.nativeName || metaIn.name || code),
-          flag: String(metaIn.flag || '🌐'),
+          flag: String(metaIn.flag || ''),
           rtl: Boolean(metaIn.rtl),
           order: Number(metaIn.order) || 999,
         },

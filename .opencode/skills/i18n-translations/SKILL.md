@@ -12,7 +12,7 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
   (restart required; Docker image copies `locales/`).
 - Each file has `_meta`: `{ "code": "en", "name": "English", "nativeName": "English", "flag": "🇬🇧", "rtl": false, "order": 2 }`.
   `code` must match the filename and the key in `users.language` (lowercase, 2-8 letters).
-- All other keys are **flat strings** with dot prefixes: `buttons.*`, `start.*`, `help.*`, `quota.*`, `language.*`, `link.*`,
+- All other keys are **flat strings** with dot prefixes: `buttons.*`, `commands.*`, `common.*`, `start.*`, `quota.*`, `language.*`, `link.*`,
   `mode.*`, `stats.*`, `job.*`, `caption.*`, `errors.<ERROR_CODE>`, `toolsupd.*`, `tools.note.*`, `settings.<settingKey>.label|hint`,
   `settings.vals.*`, `settings.errors.*`, `admin.*`, `commands.*`, `common.*`, `platforms.<id>`.
 - Placeholders are `{name}` and MUST be identical across translations (`tests/i18n.test.mjs` enforces key + placeholder parity).
@@ -60,7 +60,7 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
 - `handlers/callbacks.mjs` intercepts `langmenu` / `lang:*` before other prefixes and calls `handleLanguageCallback`
   (`handlers/user.mjs`), which updates `users.language`, sets `ctx.lang`, edits the menu in the new language and answers the
   callback with `language.changed`.
-- `/help` and all panels show the selected language immediately; cached media captions built earlier stay in their original
+- `/start` (single help/landing menu), `/stats` and all panels show the selected language immediately; `/help` is only an unlisted alias of `/start`. Cached media captions built earlier stay in their original
   language (cache key does not include language; acceptable trade-off). If localized captions per requester are ever needed,
   rebuild caption from cached metadata or include language in the cache key (documented decision required).
 
@@ -86,10 +86,10 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
 
 - Arabic (ar) is the reference catalog; keep it natural and concise. English is the source-of-truth translation for new keys
   if you don't speak Arabic — but still update `ar.json`.
-- Russian: use «ё» normally, keep commands `/start`, `/help`, `/stats`, `/language`, `/admin` untranslated.
+- Russian: use «ё» normally, keep commands `/start`, `/stats`, `/language`, `/admin` untranslated.
 - Chinese: Simplified; keep Latin terms like yt-dlp, gallery-dl, ffmpeg, deno, Telegram, IP, Cookies as-is; keep commands unchanged.
 - Never translate `callback_data`, command names, platform ids, error codes or setting keys.
-- Keep emojis at the start of lines as in the Arabic source (they are part of the visual layout).
+- Keep emojis out of catalogs and UI text entirely (plain `• — ✓ ×` symbols only). `tests/i18n.test.mjs` rejects any `Extended_Pictographic`/`Emoji_Presentation` character in locale strings and asserts the single-menu `/start` keys exist (no `help.*` catalog).
 
 ## Testing
 

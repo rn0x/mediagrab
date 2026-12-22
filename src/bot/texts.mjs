@@ -24,17 +24,16 @@ export function modeLabel(lang, mode) {
 
 export function languageMenuText(lang) {
   const current = getLanguageMeta(lang) || getLanguageMeta(defaultLanguage());
-  const currentLabel = current ? `${current.flag} ${current.nativeName}` : String(lang);
+  const currentLabel = current ? current.nativeName : String(lang);
   return t(lang, 'language.menu_title', { current: currentLabel });
 }
 
-export function startText(lang, { firstName = '', quota, hasRequiredChats = false, cacheTtlHours = 24 }) {
-  return [
+export function startText(lang, { firstName = '', quota, requiredChats = [], cacheTtlHours = 24 }) {
+  const lines = [
     t(lang, 'start.welcome', { name: escapeHtml(firstName || '') }),
     '',
     t(lang, 'start.intro'),
-    t(lang, 'start.platforms1'),
-    t(lang, 'start.platforms2'),
+    t(lang, 'start.platforms'),
     '',
     t(lang, 'start.how_title'),
     t(lang, 'start.step1'),
@@ -42,55 +41,23 @@ export function startText(lang, { firstName = '', quota, hasRequiredChats = fals
     t(lang, 'start.step3'),
     '',
     quotaLine(lang, quota),
-    hasRequiredChats ? t(lang, 'start.join_hint') : '',
     t(lang, 'start.cache_hint', { hours: cacheTtlHours }),
-  ]
-    .filter(Boolean)
-    .join('\n');
-}
-
-export function helpText(lang, { settings, requiredChats = [], quota }) {
-  const lines = [
-    t(lang, 'help.title'),
-    '',
-    t(lang, 'help.usage_title'),
-    t(lang, 'help.usage'),
-    t(lang, 'help.album_title'),
-    t(lang, 'help.album'),
-    t(lang, 'help.audio_title'),
-    t(lang, 'help.audio'),
-    t(lang, 'help.cache_title'),
-    t(lang, 'help.cache', { hours: settings.cacheTtlHours }),
-    t(lang, 'help.quality_title'),
-    t(lang, 'help.quality', { height: settings.maxVideoHeight }),
-    '',
-    t(lang, 'help.platforms_title'),
-    t(lang, 'help.platforms_list'),
-    '',
-    t(lang, 'help.quotas_title'),
-    t(lang, 'help.quota_free', { free: settings.freeDailyQuota }),
-    t(lang, 'help.quota_sub', { sub: settings.subscribedDailyQuota }),
   ];
   if (requiredChats.length > 0) {
-    lines.push('', t(lang, 'help.required_title'));
-    for (const chat of requiredChats) lines.push(`• ${escapeHtml(chat.title || chat.username || String(chat.chat_id))}`);
-  } else {
-    lines.push('', t(lang, 'help.no_required'));
+    lines.push(
+      '',
+      t(lang, 'start.required_title', { sub: quota.settings?.subscribedDailyQuota ?? '' }),
+      t(lang, 'start.required_body'),
+    );
+    for (const chat of requiredChats) {
+      lines.push(`• ${escapeHtml(chat.title || chat.username || String(chat.chat_id))}`);
+    }
+    if (!quota.subscribed) lines.push(t(lang, 'start.required_footer'));
   }
-  if (quota) lines.push('', quotaLine(lang, quota));
-  lines.push(
-    '',
-    t(lang, 'help.notes_title'),
-    t(lang, 'help.note_private'),
-    t(lang, 'help.note_refund'),
-    t(lang, 'help.note_private_chat'),
-    '',
-    t(lang, 'help.commands'),
-  );
   return lines.join('\n');
 }
 
-export function linkCardText(lang, { platformName: pName, platformEmoji, url, quota }) {
+export function linkCardText(lang, { platformName: pName, url, quota }) {
   const noQuotaLine =
     quota.remaining > 0
       ? quotaLine(lang, quota)
@@ -99,8 +66,8 @@ export function linkCardText(lang, { platformName: pName, platformEmoji, url, qu
         : t(lang, 'quota.exhausted_short', { used: quota.used, limit: quota.limit });
   return [
     t(lang, 'link.recognized_title'),
-    t(lang, 'link.platform_line', { emoji: platformEmoji, platform: escapeHtml(pName) }),
-    `🔗 ${escapeHtml(truncate(url, 140))}`,
+    t(lang, 'link.platform_line', { platform: escapeHtml(pName) }),
+    escapeHtml(truncate(url, 140)),
     '',
     noQuotaLine,
     '',
@@ -446,7 +413,7 @@ export function toolsUpdateReportText(lang, result) {
     lines.push('');
     for (const n of result.notes) {
       const key = noteKeys[n];
-      lines.push(`ℹ️ ${escapeHtml(key ? t(lang, key) : n)}`);
+      lines.push(key ? t(lang, key) : n);
     }
   }
   return lines.join('\n');

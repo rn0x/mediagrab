@@ -62,7 +62,7 @@ export function registerLinkHandler(bot, deps) {
     }
 
     if (settings.maintenanceMode) {
-      await safeReply(ctx, `🛠 ${escapeHtml(settings.maintenanceMessage)}`);
+      await safeReply(ctx, escapeHtml(settings.maintenanceMessage));
       return;
     }
 
@@ -77,7 +77,7 @@ export function registerLinkHandler(bot, deps) {
 
     const analysis = analyzeLink(resolved, lang);
     if (!analysis.ok) {
-      await safeReply(ctx, `⚠️ ${escapeHtml(t(lang, `errors.${analysis.code}`))}`);
+      await safeReply(ctx, escapeHtml(t(lang, `errors.${analysis.code}`)));
       return;
     }
 
@@ -105,7 +105,6 @@ export function registerLinkHandler(bot, deps) {
 
     const textOut = texts.linkCardText(lang, {
       platformName: analysis.platformName,
-      platformEmoji: analysis.platformEmoji,
       url: analysis.canonicalUrl,
       quota,
     });

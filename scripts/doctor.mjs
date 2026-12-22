@@ -7,7 +7,7 @@ import { ToolManager } from '../src/tools/manager.mjs';
 async function main() {
   ensureDataDirs();
   initLogger({ level: 'error' });
-  console.log('🩺 GrabNest - Doctor');
+  console.log('GrabNest - Doctor');
   console.log(`   data dir : ${config.dataDir}`);
   console.log(`   node     : ${process.version}`);
 
@@ -31,22 +31,22 @@ async function main() {
   console.log(`   aria2c   : ${status.aria2c ? 'available' : 'not installed (optional)'}`);
   console.log(`   cookies  : ${config.cookiesDir}`);
 
-  if (!config.botToken) console.log('   ⚠️ BOT_TOKEN is not set');
-  if (config.adminIds.length === 0) console.log('   ⚠️ ADMIN_IDS is not set');
+  if (!config.botToken) console.log('   [!] BOT_TOKEN is not set');
+  if (config.adminIds.length === 0) console.log('   [!] ADMIN_IDS is not set');
 
   const required = ['ytDlp', 'ffmpeg'];
   const missing = required.filter((k) => !status.versions[k]);
   if (missing.length > 0) {
-    console.error(`\n❌ Missing required tools: ${missing.join(', ')}. Start the bot once (npm start) so it can bootstrap them, or install them manually.`);
+    console.error(`\n[x] Missing required tools: ${missing.join(', ')}. Start the bot once (npm start) so it can bootstrap them, or install them manually.`);
     process.exit(1);
   }
-  if (!status.versions.galleryDl) console.log('\n⚠️ gallery-dl is missing (albums / multiple images will not work). Run the bot once to install it.');
-  if (!status.versions.deno) console.log('\n⚠️ Deno is missing (YouTube may have limited formats). Run the bot once to install it.');
-  console.log('\n✅ Doctor finished.');
+  if (!status.versions.galleryDl) console.log('\n[!] gallery-dl is missing (albums / multiple images will not work). Run the bot once to install it.');
+  if (!status.versions.deno) console.log('\n[!] Deno is missing (YouTube may have limited formats). Run the bot once to install it.');
+  console.log('\n[ok] Doctor finished.');
 }
 
 main().catch((err) => {
-  console.error('❌ Doctor failed:', err?.stack || err?.message || err);
+  console.error('Doctor failed:', err?.stack || err?.message || err);
   process.exit(1);
 });
 

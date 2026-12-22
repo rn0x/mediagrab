@@ -793,7 +793,7 @@ export class ToolManager {
             }
             for (const n of result.notes || []) {
               const key = noteKey(n);
-              lines.push(`ℹ️ ${key ? t(lang, key) : n}`);
+              lines.push(key ? t(lang, key) : n);
             }
             return lines.join('\n');
           }

@@ -1,9 +1,9 @@
 import { upsertUser, getUser } from '../../core/users.mjs';
-import { getQuotaFor, isAdmin, safeReply, safeSend } from '../helpers.mjs';
+import { getQuotaFor, isAdmin, safeReply } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
 import * as kb from '../keyboards.mjs';
 import { editMessageSafe } from '../../download/deliver.mjs';
-import { t, normalizeLanguage, availableLanguages, getLanguageMeta } from '../../i18n/index.mjs';
+import { t, normalizeLanguage, getLanguageMeta } from '../../i18n/index.mjs';
 
 export async function buildUserStats(ctx, deps) {
   const userId = ctx.from.id;
@@ -22,7 +22,34 @@ export async function buildUserStats(ctx, deps) {
 
 export async function showUserMenu(ctx, deps, { edit = false } = {}) {
   const { text, lang } = await buildUserStats(ctx, deps);
-  const keyboard = kb.mainMenuKeyboard(lang, { isAdmin: isAdmin(ctx.from.id, deps) });
+  const keyboard = kb.mainMenuKeyboard(lang, {
+    isAdmin: isAdmin(ctx.from.id, deps),
+    requiredChats: deps.subscriptions.listChats(),
+  });
+  if (edit && ctx.callbackQuery?.message) {
+    await editMessageSafe(deps.bot, ctx.callbackQuery.message.chat.id, ctx.callbackQuery.message.message_id, text, {
+      reply_markup: keyboard,
+    });
+  } else {
+    await safeReply(ctx, text, { reply_markup: keyboard });
+  }
+}
+
+export async function showStartPanel(ctx, deps, { edit = false } = {}) {
+  const lang = ctx.lang;
+  const quota = await getQuotaFor(ctx.from.id, deps);
+  const settings = deps.settings.all();
+  const requiredChats = deps.subscriptions.listChats();
+  const text = texts.startText(lang, {
+    firstName: ctx.from.first_name || '',
+    quota,
+    requiredChats,
+    cacheTtlHours: settings.cacheTtlHours,
+  });
+  const keyboard = kb.mainMenuKeyboard(lang, {
+    isAdmin: isAdmin(ctx.from.id, deps),
+    requiredChats,
+  });
   if (edit && ctx.callbackQuery?.message) {
     await editMessageSafe(deps.bot, ctx.callbackQuery.message.chat.id, ctx.callbackQuery.message.message_id, text, {
       reply_markup: keyboard,
@@ -47,34 +74,13 @@ export async function showLanguageMenu(ctx, deps, { edit = false } = {}) {
 
 export function registerUserHandlers(bot, deps) {
   bot.command('start', async (ctx) => {
-    const lang = ctx.lang;
-    const quota = await getQuotaFor(ctx.from.id, deps);
-    const settings = deps.settings.all();
-    const hasRequiredChats = deps.subscriptions.listChats().length > 0;
-    await safeReply(
-      ctx,
-      texts.startText(lang, {
-        firstName: ctx.from.first_name || '',
-        quota,
-        hasRequiredChats,
-        cacheTtlHours: settings.cacheTtlHours,
-      }),
-      { reply_markup: kb.mainMenuKeyboard(lang, { isAdmin: isAdmin(ctx.from.id, deps) }) },
-    );
+    await showStartPanel(ctx, deps);
   });
 
+  // Single-menu philosophy: /help is kept only as a silent alias of /start
+  // (it is not advertised in the command list or keyboards).
   bot.command('help', async (ctx) => {
-    const lang = ctx.lang;
-    const quota = await getQuotaFor(ctx.from.id, deps);
-    await safeReply(
-      ctx,
-      texts.helpText(lang, {
-        settings: deps.settings.all(),
-        requiredChats: deps.subscriptions.listChats(),
-        quota,
-      }),
-      { reply_markup: kb.mainMenuKeyboard(lang, { isAdmin: isAdmin(ctx.from.id, deps) }) },
-    );
+    await showStartPanel(ctx, deps);
   });
 
   bot.command('stats', async (ctx) => {
@@ -102,7 +108,6 @@ export async function handleLanguageCallback(ctx, deps, data) {
   if (ctx.userRow) ctx.userRow.language = code;
   ctx.lang = code;
   const meta = getLanguageMeta(code);
-  void availableLanguages;
   const text = `${t(code, 'language.changed')}\n${texts.languageMenuText(code)}`;
   const chatId = ctx.callbackQuery.message?.chat?.id;
   const messageId = ctx.callbackQuery.message?.message_id;

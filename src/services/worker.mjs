@@ -153,18 +153,13 @@ export class WorkerService {
 
   _platformInfo(lang, platform) {
     const key = PLATFORMS[platform] ? platform : 'generic';
-    const info = PLATFORMS[key] || PLATFORMS.generic;
-    return { emoji: info.emoji, name: t(lang, `platforms.${key}`) };
+    return { name: t(lang, `platforms.${key}`) };
   }
 
   _queuedText(job, lang) {
     const info = this._platformInfo(lang, job.platform);
     const modeText = t(lang, job.mode === 'audio' ? 'mode.audio' : 'mode.video');
-    return [
-      t(lang, 'job.preparing_title'),
-      `${info.emoji} ${escapeHtml(info.name)} • ${modeText}`,
-      this._jobLine(lang, job.id),
-    ].join('\n');
+    return [t(lang, 'job.preparing_title'), `${escapeHtml(info.name)} • ${modeText}`, this._jobLine(lang, job.id)].join('\n');
   }
 
   _toggleKeyboard(job, { hasVideo, mode, lang }) {
@@ -272,7 +267,6 @@ export class WorkerService {
       const caption = buildCaption({
         lang,
         platform: job.platform,
-        platformEmoji: platformInfo.emoji,
         meta,
         items: itemsToSend,
         totalBytes,

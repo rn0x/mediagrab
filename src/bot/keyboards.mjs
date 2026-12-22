@@ -1,4 +1,4 @@
-import { t, availableLanguages, getLanguageMeta } from '../i18n/index.mjs';
+import { t, availableLanguages } from '../i18n/index.mjs';
 
 export function btn(text, callbackData) {
   return { text, callback_data: callbackData };
@@ -8,11 +8,26 @@ export function urlBtn(text, url) {
   return { text, url };
 }
 
-export function mainMenuKeyboard(lang, { isAdmin = false } = {}) {
-  const rows = [
-    [btn(t(lang, 'buttons.stats'), 'me'), btn(t(lang, 'buttons.help'), 'help')],
-    [btn(t(lang, 'buttons.language'), 'langmenu')],
-  ];
+function channelLink(chat) {
+  if (chat.invite_link) return chat.invite_link;
+  if (chat.username) return `https://t.me/${chat.username}`;
+  return null;
+}
+
+function channelLabel(chat) {
+  return String(chat.title || (chat.username ? `@${chat.username}` : chat.chat_id)).slice(0, 48);
+}
+
+export function mainMenuKeyboard(lang, { isAdmin = false, requiredChats = [] } = {}) {
+  const rows = [[btn(t(lang, 'buttons.stats'), 'me'), btn(t(lang, 'buttons.language'), 'langmenu')]];
+  const channelButtons = [];
+  for (const chat of requiredChats) {
+    const link = channelLink(chat);
+    if (!link) continue;
+    channelButtons.push(urlBtn(channelLabel(chat), link));
+  }
+  for (let i = 0; i < channelButtons.length; i += 2) rows.push(channelButtons.slice(i, i + 2));
+  if (requiredChats.length > 0) rows.push([btn(t(lang, 'buttons.check_sub'), 'subchk')]);
   if (isAdmin) rows.push([btn(t(lang, 'buttons.admin_panel'), 'ad:home')]);
   return { inline_keyboard: rows };
 }
@@ -21,7 +36,7 @@ export function languageKeyboard(lang) {
   const rows = [];
   let row = [];
   for (const meta of availableLanguages()) {
-    const label = `${meta.flag} ${meta.nativeName}${meta.code === lang ? ' ✅' : ''}`;
+    const label = `${meta.nativeName}${meta.code === lang ? ' ✓' : ''}`;
     row.push(btn(label, `lang:${meta.code}`));
     if (row.length === 2) {
       rows.push(row);
@@ -45,10 +60,9 @@ export function linkCardKeyboard(lang, requestId) {
 export function joinKeyboard(lang, chats, requestId = null) {
   const rows = [];
   for (const chat of chats) {
-    let link = chat.invite_link;
-    if (!link && chat.username) link = `https://t.me/${chat.username}`;
+    const link = channelLink(chat);
     if (!link) continue;
-    rows.push([urlBtn(t(lang, 'buttons.channel', { title: chat.title || chat.username || chat.chat_id }), link)]);
+    rows.push([urlBtn(channelLabel(chat), link)]);
   }
   if (requestId) rows.push([btn(t(lang, 'buttons.checked_sub'), `chk:${requestId}`)]);
   return { inline_keyboard: rows };
@@ -105,14 +119,14 @@ export function cookiesKeyboard(lang, statuses) {
   const rows = [];
   let row = [];
   for (const st of statuses) {
-    row.push(btn(`${st.exists ? '✅' : '➕'} ${st.name}`, `ad:cookie:set:${st.platform}`));
+    row.push(btn(`${st.exists ? '✓' : '+'} ${st.name}`, `ad:cookie:set:${st.platform}`));
     if (row.length === 2) {
       rows.push(row);
       row = [];
     }
   }
   if (row.length) rows.push(row);
-  const deleteRow = statuses.filter((s) => s.exists).map((s) => btn(`🗑 ${s.name}`, `ad:cookie:del:${s.platform}`));
+  const deleteRow = statuses.filter((s) => s.exists).map((s) => btn(`× ${s.name}`, `ad:cookie:del:${s.platform}`));
   for (let i = 0; i < deleteRow.length; i += 2) rows.push(deleteRow.slice(i, i + 2));
   rows.push([btn(t(lang, 'buttons.back'), 'ad:home')]);
   return { inline_keyboard: rows };
@@ -149,8 +163,4 @@ export function blockedKeyboard(lang, users) {
 
 export function sessionCancelKeyboard(lang) {
   return { inline_keyboard: [[btn(t(lang, 'buttons.cancel'), 'ad:sesscancel')]] };
-}
-
-export function languageMeta(code) {
-  return getLanguageMeta(code);
 }

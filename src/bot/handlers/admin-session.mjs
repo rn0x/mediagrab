@@ -7,6 +7,9 @@ import * as texts from '../texts.mjs';
 import { escapeHtml } from '../../util/format.mjs';
 import { t } from '../../i18n/index.mjs';
 import { runBroadcast } from './admin.mjs';
+import { downloadTelegramFile } from '../telegram-file.mjs';
+
+const MAX_COOKIE_BYTES = 2 * 1024 * 1024;
 
 function validateCookieFile(text) {
   const lines = text.split(/\r?\n/);
@@ -42,7 +45,7 @@ async function handleAdminInput(ctx, deps, session) {
     }
     const res = deps.settings.set(key, msg.text, lang);
     if (!res.ok) {
-      await safeSend(deps.bot, chatId, `⚠️ ${escapeHtml(res.error)}\n${t(lang, 'admin.session.retry_or_cancel')}`);
+      await safeSend(deps.bot, chatId, `${escapeHtml(res.error)}\n${t(lang, 'admin.session.retry_or_cancel')}`);
       return;
     }
     clearSession(deps.db, uid);
@@ -125,19 +128,37 @@ async function handleAdminInput(ctx, deps, session) {
       await safeSend(deps.bot, chatId, t(lang, 'admin.cookies.send_doc'));
       return;
     }
-    if ((msg.document.file_size || 0) > 2 * 1024 * 1024) {
+    if ((msg.document.file_size || 0) > MAX_COOKIE_BYTES) {
       await safeSend(deps.bot, chatId, t(lang, 'admin.cookies.too_large'));
       return;
     }
     await ctx.replyWithChatAction('typing').catch(() => {});
     const file = await ctx.api.getFile(msg.document.file_id);
-    if (!file.file_path) throw new Error(t(lang, 'admin.cookies.no_file_path'));
-    const base = deps.config.telegramApiRoot || 'https://api.telegram.org';
-    const url = `${base}/file/bot${deps.config.botToken}/${file.file_path}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw new Error(t(lang, 'admin.cookies.fetch_failed', { status: res.status }));
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 2 * 1024 * 1024) throw new Error(t(lang, 'admin.cookies.too_large'));
+    let buf;
+    try {
+      buf = await downloadTelegramFile({
+        fileId: msg.document.file_id,
+        filePath: file.file_path,
+        config: deps.config,
+        maxBytes: MAX_COOKIE_BYTES,
+      });
+    } catch (err) {
+      if (err.code === 'TOO_LARGE') {
+        await safeSend(deps.bot, chatId, t(lang, 'admin.cookies.too_large'));
+        return;
+      }
+      deps.logger.warn('cookie file download failed', {
+        error: err.message,
+        localBotApi: Boolean(deps.config.telegramApiRoot),
+        hasPath: Boolean(file.file_path),
+      });
+      await safeSend(deps.bot, chatId, t(lang, 'admin.cookies.fetch_unavailable'));
+      return;
+    }
+    if (buf.length > MAX_COOKIE_BYTES) {
+      await safeSend(deps.bot, chatId, t(lang, 'admin.cookies.too_large'));
+      return;
+    }
     const text = buf.toString('utf8');
     const valid = validateCookieFile(text);
     if (valid === 0) {
