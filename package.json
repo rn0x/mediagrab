@@ -1,0 +1,21 @@
+{
+  "name": "grabnest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GrabNest — fast, reliable, self-hosted Telegram bot to download video, photos & audio from YouTube, TikTok, Instagram, Facebook, Pinterest, Snapchat, X and 1000+ sites. Node.js ESM, Docker, 4 languages.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "dev": "node --watch src/index.mjs",
+    "test": "node --test tests/",
+    "doctor": "node scripts/doctor.mjs",
+    "check": "node scripts/check-syntax.mjs"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0"
+  }
+}

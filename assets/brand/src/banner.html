@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1280px; height: 640px; overflow: hidden; background: #060A1B; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #F4F6FF; -webkit-font-smoothing: antialiased; }
+  .canvas {
+    position: relative; width: 1280px; height: 640px; overflow: hidden;
+    background:
+      radial-gradient(900px 560px at 6% -4%, rgba(124, 92, 255, .48), transparent 62%),
+      radial-gradient(820px 560px at 102% 104%, rgba(34, 211, 238, .30), transparent 62%),
+      radial-gradient(520px 380px at 62% 52%, rgba(255, 138, 76, .14), transparent 72%),
+      linear-gradient(135deg, #070B1C 0%, #0B1130 48%, #111845 100%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(circle at 55% 45%, #000 18%, transparent 80%);
+    mask-image: radial-gradient(circle at 55% 45%, #000 18%, transparent 80%);
+  }
+  .left { position: absolute; left: 68px; top: 54px; width: 760px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 16px 8px 13px; border-radius: 999px;
+    background: rgba(124, 92, 255, .13); border: 1px solid rgba(154, 130, 255, .38);
+    color: #C9C2FF; font-size: 13.5px; font-weight: 700; letter-spacing: 2.6px; text-transform: uppercase;
+  }
+  .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #22D3EE; box-shadow: 0 0 12px #22D3EE; }
+  .brand { display: flex; align-items: center; gap: 22px; margin-top: 16px; }
+  .brand img { width: 112px; height: 112px; border-radius: 28px; filter: drop-shadow(0 18px 34px rgba(93, 76, 255, .45)); }
+  .wordmark { font-size: 118px; font-weight: 800; letter-spacing: -4.5px; line-height: .95; white-space: nowrap; }
+  .wordmark .grab { color: #FFFFFF; }
+  .wordmark .nest {
+    background: linear-gradient(100deg, #A78BFA 0%, #6C8CFF 42%, #22D3EE 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { margin-top: 20px; font-size: 42px; font-weight: 700; line-height: 1.14; letter-spacing: -1.1px; }
+  .tagline .a { color: #FFFFFF; }
+  .tagline .b {
+    background: linear-gradient(95deg, #8EE7FF 0%, #A6B7FF 55%, #D7C7FF 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .desc { margin-top: 16px; max-width: 660px; font-size: 18.5px; line-height: 1.55; color: #A8B5DA; font-weight: 400; }
+  .desc b { color: #DCE3FF; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; width: 720px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px 6px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.11);
+    font-size: 13.5px; color: #D6DDF6; font-weight: 600; letter-spacing: .1px;
+  }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .yt i { background: #FF4D4D; } .tt i { background: #22D3EE; } .ig i { background: #F472B6; }
+  .fb i { background: #60A5FA; } .pin i { background: #FB7185; } .snap i { background: #FDE047; } .x i { background: #E5E7EB; }
+  .foot {
+    position: absolute; left: 68px; bottom: 30px; font-size: 14px; color: #7F8CB8; letter-spacing: .25px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .foot .bar { width: 22px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #7C5CFF, #22D3EE); }
+
+  .halo {
+    position: absolute; left: 862px; top: 106px; width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 48%, rgba(124, 92, 255, .55), rgba(34, 211, 238, .16) 46%, transparent 68%);
+    filter: blur(18px);
+  }
+  .orbit { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,.09); }
+  .orbit.o1 { left: 852px; top: 96px; width: 420px; height: 420px; }
+  .orbit.o2 { left: 892px; top: 136px; width: 340px; height: 340px; border-color: rgba(255,255,255,.05); border-style: dashed; }
+  .hero {
+    position: absolute; left: 912px; top: 156px; width: 300px; height: 300px; border-radius: 74px;
+    filter: drop-shadow(0 32px 60px rgba(7, 10, 36, .7)) drop-shadow(0 0 44px rgba(110, 90, 255, .32));
+  }
+  .fcard {
+    position: absolute; display: flex; align-items: center; gap: 9px;
+    padding: 11px 15px; border-radius: 15px;
+    background: rgba(13, 19, 48, .72); border: 1px solid rgba(255,255,255,.13);
+    box-shadow: 0 16px 34px rgba(2, 6, 23, .5), inset 0 1px 0 rgba(255,255,255,.07);
+    backdrop-filter: blur(10px); font-size: 14.5px; font-weight: 600; color: #E7EBFF; white-space: nowrap;
+  }
+  .fcard .ic {
+    width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; background: rgba(124, 92, 255, .22); border: 1px solid rgba(154, 130, 255, .35);
+  }
+  .fcard.amber .ic { background: rgba(255, 180, 84, .18); border-color: rgba(255, 180, 84, .4); }
+  .fcard.cyan .ic { background: rgba(34, 211, 238, .16); border-color: rgba(34, 211, 238, .4); }
+  .fcard.coral .ic { background: rgba(255, 122, 89, .18); border-color: rgba(255, 122, 89, .4); }
+  .fcard small { display: block; font-size: 11.5px; font-weight: 500; color: #93A1CC; margin-top: 1px; letter-spacing: .1px; }
+  .f1 { left: 824px; top: 60px; }
+  .f2 { left: 1112px; top: 178px; }
+  .f3 { left: 804px; top: 470px; }
+  .f4 { left: 1062px; top: 452px; }
+  .glow-dot { position: absolute; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="grid"></div>
+  <div class="left">
+    <div class="pill"><span class="dot"></span> Telegram Media Bot</div>
+    <div class="brand">
+      <img src="../profile.png" alt="GrabNest">
+      <div class="wordmark"><span class="grab">Grab</span><span class="nest">Nest</span></div>
+    </div>
+    <div class="tagline"><span class="a">Save anything.</span><br><span class="b">From everywhere.</span></div>
+    <div class="desc">Fast, reliable downloads from <b>YouTube, TikTok, Instagram, Facebook, Pinterest, Snapchat &amp; X</b> — video, photos and audio in one self-hosted Telegram bot.</div>
+    <div class="chips">
+      <span class="chip yt"><i></i>YouTube</span>
+      <span class="chip tt"><i></i>TikTok</span>
+      <span class="chip ig"><i></i>Instagram</span>
+      <span class="chip fb"><i></i>Facebook</span>
+      <span class="chip pin"><i></i>Pinterest</span>
+      <span class="chip snap"><i></i>Snapchat</span>
+      <span class="chip x"><i></i>X</span>
+    </div>
+  </div>
+
+  <div class="halo"></div>
+  <div class="orbit o1"></div>
+  <div class="orbit o2"></div>
+  <img class="hero" src="../profile.png" alt="">
+
+  <div class="fcard amber f1"><span class="ic">⚡</span><span>Instant cache<small>file_id resend · 24h</small></span></div>
+  <div class="fcard coral f2"><span class="ic">🎬</span><span>1080p MP4<small>H.264 + AAC</small></span></div>
+  <div class="fcard cyan f3"><span class="ic">🌐</span><span>AR · EN · RU · ZH<small>+ drop-in locales</small></span></div>
+  <div class="fcard f4"><span class="ic">🎵</span><span>MP3 · M4A · Opus<small>audio-only mode</small></span></div>
+
+  <div class="foot"><span class="bar"></span> yt-dlp · gallery-dl · Deno · FFmpeg · grammY &nbsp;—&nbsp; Docker-ready</div>
+</div>
+</body>
+</html>

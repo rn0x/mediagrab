@@ -1,0 +1,156 @@
+import { t, availableLanguages, getLanguageMeta } from '../i18n/index.mjs';
+
+export function btn(text, callbackData) {
+  return { text, callback_data: callbackData };
+}
+
+export function urlBtn(text, url) {
+  return { text, url };
+}
+
+export function mainMenuKeyboard(lang, { isAdmin = false } = {}) {
+  const rows = [
+    [btn(t(lang, 'buttons.stats'), 'me'), btn(t(lang, 'buttons.help'), 'help')],
+    [btn(t(lang, 'buttons.language'), 'langmenu')],
+  ];
+  if (isAdmin) rows.push([btn(t(lang, 'buttons.admin_panel'), 'ad:home')]);
+  return { inline_keyboard: rows };
+}
+
+export function languageKeyboard(lang) {
+  const rows = [];
+  let row = [];
+  for (const meta of availableLanguages()) {
+    const label = `${meta.flag} ${meta.nativeName}${meta.code === lang ? ' ✅' : ''}`;
+    row.push(btn(label, `lang:${meta.code}`));
+    if (row.length === 2) {
+      rows.push(row);
+      row = [];
+    }
+  }
+  if (row.length) rows.push(row);
+  rows.push([btn(t(lang, 'buttons.back'), 'me')]);
+  return { inline_keyboard: rows };
+}
+
+export function linkCardKeyboard(lang, requestId) {
+  return {
+    inline_keyboard: [
+      [btn(t(lang, 'buttons.video'), `go:${requestId}:video`), btn(t(lang, 'buttons.audio'), `go:${requestId}:audio`)],
+      [btn(t(lang, 'buttons.cancel'), `no:${requestId}`)],
+    ],
+  };
+}
+
+export function joinKeyboard(lang, chats, requestId = null) {
+  const rows = [];
+  for (const chat of chats) {
+    let link = chat.invite_link;
+    if (!link && chat.username) link = `https://t.me/${chat.username}`;
+    if (!link) continue;
+    rows.push([urlBtn(t(lang, 'buttons.channel', { title: chat.title || chat.username || chat.chat_id }), link)]);
+  }
+  if (requestId) rows.push([btn(t(lang, 'buttons.checked_sub'), `chk:${requestId}`)]);
+  return { inline_keyboard: rows };
+}
+
+export function backKeyboard(lang, target = 'ad:home') {
+  return { inline_keyboard: [[btn(t(lang, 'buttons.back'), target)]] };
+}
+
+export function adminHomeKeyboard(lang, { maintenance = false } = {}) {
+  return {
+    inline_keyboard: [
+      [btn(t(lang, 'buttons.admin_stats'), 'ad:stats'), btn(t(lang, 'buttons.admin_users'), 'ad:users')],
+      [btn(t(lang, 'buttons.admin_settings'), 'ad:settings:0'), btn(t(lang, 'buttons.admin_chats'), 'ad:chats')],
+      [btn(t(lang, 'buttons.admin_cookies'), 'ad:cookies'), btn(t(lang, 'buttons.admin_tools'), 'ad:tools')],
+      [btn(t(lang, 'buttons.admin_cache'), 'ad:cache'), btn(t(lang, 'buttons.admin_broadcast'), 'ad:broadcast')],
+      [btn(t(lang, 'buttons.admin_blocked'), 'ad:blocked'), btn(t(lang, 'buttons.admin_errors'), 'ad:errors')],
+      [btn(t(lang, maintenance ? 'buttons.admin_maint_on' : 'buttons.admin_maint_off'), 'ad:maint')],
+    ],
+  };
+}
+
+export function settingsKeyboard(lang, keys, { page = 0, pageSize = 8, describe }) {
+  const totalPages = Math.max(1, Math.ceil(keys.length / pageSize));
+  const safePage = Math.min(Math.max(0, page), totalPages - 1);
+  const slice = keys.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const rows = slice.map((key) => {
+    const meta = describe(key);
+    const label = `${meta.label}: ${meta.value}`;
+    return [btn(label.length > 55 ? `${label.slice(0, 54)}…` : label, `ad:set:${key}`)];
+  });
+  const nav = [];
+  if (safePage > 0) nav.push(btn(t(lang, 'buttons.prev'), `ad:settings:${safePage - 1}`));
+  nav.push(btn(`${safePage + 1}/${totalPages}`, 'ad:noop'));
+  if (safePage < totalPages - 1) nav.push(btn(t(lang, 'buttons.next'), `ad:settings:${safePage + 1}`));
+  rows.push(nav);
+  rows.push([btn(t(lang, 'buttons.back'), 'ad:home')]);
+  return { inline_keyboard: rows };
+}
+
+export function chatsKeyboard(lang, chats) {
+  const rows = chats.map((chat) => [
+    btn(
+      t(lang, 'buttons.admin_del_chat', { title: (chat.title || chat.username || String(chat.chat_id)).slice(0, 30) }),
+      `ad:chats:del:${chat.id}`,
+    ),
+  ]);
+  rows.push([btn(t(lang, 'buttons.admin_add_chat'), 'ad:chats:add')]);
+  rows.push([btn(t(lang, 'buttons.back'), 'ad:home')]);
+  return { inline_keyboard: rows };
+}
+
+export function cookiesKeyboard(lang, statuses) {
+  const rows = [];
+  let row = [];
+  for (const st of statuses) {
+    row.push(btn(`${st.exists ? '✅' : '➕'} ${st.name}`, `ad:cookie:set:${st.platform}`));
+    if (row.length === 2) {
+      rows.push(row);
+      row = [];
+    }
+  }
+  if (row.length) rows.push(row);
+  const deleteRow = statuses.filter((s) => s.exists).map((s) => btn(`🗑 ${s.name}`, `ad:cookie:del:${s.platform}`));
+  for (let i = 0; i < deleteRow.length; i += 2) rows.push(deleteRow.slice(i, i + 2));
+  rows.push([btn(t(lang, 'buttons.back'), 'ad:home')]);
+  return { inline_keyboard: rows };
+}
+
+export function toolsKeyboard(lang) {
+  return {
+    inline_keyboard: [
+      [btn(t(lang, 'buttons.tools_update'), 'ad:tools:update')],
+      [btn(t(lang, 'buttons.back'), 'ad:home')],
+    ],
+  };
+}
+
+export function cacheKeyboard(lang) {
+  return {
+    inline_keyboard: [
+      [btn(t(lang, 'buttons.cache_clear'), 'ad:cache:clear')],
+      [btn(t(lang, 'buttons.back'), 'ad:home')],
+    ],
+  };
+}
+
+export function blockedKeyboard(lang, users) {
+  const rows = users.map((u) => [
+    btn(
+      t(lang, 'buttons.unblock', { name: (u.username ? `@${u.username}` : u.first_name || String(u.id)).slice(0, 30) }),
+      `ad:unblock:${u.id}`,
+    ),
+  ]);
+  rows.push([btn(t(lang, 'buttons.back'), 'ad:home')]);
+  return { inline_keyboard: rows };
+}
+
+export function sessionCancelKeyboard(lang) {
+  return { inline_keyboard: [[btn(t(lang, 'buttons.cancel'), 'ad:sesscancel')]] };
+}
+
+export function languageMeta(code) {
+  return getLanguageMeta(code);
+}

@@ -1,0 +1,13 @@
+node_modules
+data
+.env
+.git
+.gitignore
+coverage
+*.log
+.opencode
+AGENTS.md
+tests
+assets
+.github
+LICENSE

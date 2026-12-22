@@ -1,0 +1,62 @@
+# ============================================================
+#  GrabNest - docker compose
+#  Usage:
+#    cp .env.example .env   (then edit BOT_TOKEN and ADMIN_IDS)
+#    docker compose up -d --build
+#    docker compose logs -f bot
+# ============================================================
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TARGETARCH: ${TARGETARCH:-amd64}
+        YTDLP_VERSION: ${YTDLP_VERSION:-2026.12.12}
+        GALLERYDL_VERSION: ${GALLERYDL_VERSION:-1.32.23}
+        BGUTIL_VERSION: ${BGUTIL_VERSION:-2.0.2}
+        DENO_VERSION: ${DENO_VERSION:-2.9.10}
+    image: grabnest:latest
+    container_name: grabnest-bot
+    restart: unless-stopped
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+      ADMIN_IDS: ${ADMIN_IDS:?Set ADMIN_IDS in .env}
+      DATA_DIR: /data
+      TZ: ${TZ:-Asia/Riyadh}
+      TELEGRAM_API_ROOT: ${TELEGRAM_API_ROOT:-}
+      PROXY_URL: ${PROXY_URL:-}
+      POT_PROVIDER_URL: ${POT_PROVIDER_URL:-http://pot-provider:4416}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      TOOLS_PIP_VENV: /opt/venv
+      AUTO_UPDATE_TOOLS: ${AUTO_UPDATE_TOOLS:-true}
+      AUTO_UPDATE_FFMPEG: ${AUTO_UPDATE_FFMPEG:-true}
+      AUTO_UPDATE_INTERVAL_HOURS: ${AUTO_UPDATE_INTERVAL_HOURS:-24}
+      FFMPEG_UPDATE_INTERVAL_HOURS: ${FFMPEG_UPDATE_INTERVAL_HOURS:-168}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    volumes:
+      - botdata:/data
+    depends_on:
+      - pot-provider
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # YouTube PO Token provider (background server) - required for reliable YouTube downloads in 2026.
+  # The image tag must match BGUTIL_VERSION installed in the bot image.
+  pot-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2
+    container_name: grabnest-pot
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  botdata:

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A0F2C"/>
+      <stop offset="0.55" stop-color="#131A46"/>
+      <stop offset="1" stop-color="#1E2568"/>
+    </linearGradient>
+    <radialGradient id="glowV" cx="0.22" cy="0.16" r="0.78">
+      <stop offset="0" stop-color="#7C5CFF" stop-opacity="0.62"/>
+      <stop offset="0.55" stop-color="#6D4AFF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="0.84" cy="0.86" r="0.72">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.5"/>
+      <stop offset="0.6" stop-color="#22D3EE" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowA" cx="0.52" cy="0.5" r="0.4">
+      <stop offset="0" stop-color="#FF9F5A" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#FF9F5A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="nestBack" x1="240" y1="500" x2="784" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6D5DF6"/>
+      <stop offset="0.5" stop-color="#5C7CFA"/>
+      <stop offset="1" stop-color="#2BC7E8"/>
+    </linearGradient>
+    <linearGradient id="nestA" x1="190" y1="600" x2="834" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9A6BFF"/>
+      <stop offset="0.5" stop-color="#5F7BFF"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="nestB" x1="250" y1="690" x2="774" y2="690" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.5" stop-color="#7C7CFF"/>
+      <stop offset="1" stop-color="#B15CFF"/>
+    </linearGradient>
+    <linearGradient id="play" x1="452" y1="410" x2="630" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="0.45" stop-color="#FFAE5C"/>
+      <stop offset="1" stop-color="#FF674D"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="1" stop-color="#FF8A4C"/>
+    </linearGradient>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="playShadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#FF7650" flood-opacity="0.5"/>
+    </filter>
+    <filter id="nestGlow" x="-40%" y="-60%" width="180%" height="240%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#586BFF" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="squircle">
+      <rect x="36" y="36" width="952" height="952" rx="232"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#glowV)"/>
+    <rect width="1024" height="1024" fill="url(#glowC)"/>
+    <rect width="1024" height="1024" fill="url(#glowA)"/>
+    <!-- subtle depth rings -->
+    <circle cx="512" cy="520" r="392" fill="none" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="2"/>
+    <circle cx="512" cy="520" r="322" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="2"/>
+    <!-- faint dot grid -->
+    <g fill="#FFFFFF" fill-opacity="0.05">
+      <circle cx="150" cy="170" r="4"/><circle cx="230" cy="130" r="3"/><circle cx="120" cy="280" r="3"/>
+      <circle cx="880" cy="190" r="4"/><circle cx="820" cy="110" r="3"/><circle cx="910" cy="320" r="3"/>
+      <circle cx="150" cy="840" r="3"/><circle cx="870" cy="850" r="4"/><circle cx="910" cy="740" r="3"/>
+    </g>
+  </g>
+  <rect x="36" y="36" width="952" height="952" rx="232" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="3"/>
+  <rect x="48" y="48" width="928" height="928" rx="222" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2"/>
+
+  <!-- ground shadow -->
+  <ellipse cx="512" cy="792" rx="252" ry="36" fill="#020617" opacity="0.6" filter="url(#soft)"/>
+
+  <!-- back rim of the nest (sits behind the play button) -->
+  <path d="M 238 548 C 322 468 702 468 786 548" fill="none" stroke="url(#nestBack)" stroke-width="46" stroke-linecap="round" opacity="0.92"/>
+
+  <!-- play button core -->
+  <g filter="url(#playShadow)">
+    <path d="M 446 408 C 446 389 466 377 483 387 L 636 493 C 653 503 653 529 636 539 L 483 645 C 466 655 446 643 446 624 Z" fill="url(#play)"/>
+    <path d="M 474 424 C 474 414 484 409 493 414 L 588 474" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 474 606 C 474 616 484 621 493 616 L 540 585" fill="none" stroke="#B4361F" stroke-opacity="0.25" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <!-- woven twig curls at the sides -->
+  <path d="M 190 566 C 156 544 136 512 128 478" fill="none" stroke="#8B5CF6" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 834 566 C 868 544 888 512 896 478" fill="none" stroke="#22D3EE" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 258 648 C 236 636 214 614 202 588" fill="none" stroke="#6D7CFF" stroke-width="15" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 766 648 C 788 636 810 614 822 588" fill="none" stroke="#9D7BFF" stroke-width="15" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- front nest ribbons -->
+  <g filter="url(#nestGlow)">
+    <path d="M 190 566 C 288 706 736 706 834 566" fill="none" stroke="url(#nestA)" stroke-width="58" stroke-linecap="round"/>
+    <path d="M 262 646 C 360 782 664 782 762 646" fill="none" stroke="url(#nestB)" stroke-width="44" stroke-linecap="round" opacity="0.96"/>
+    <path d="M 340 714 C 424 814 600 814 684 714" fill="none" stroke="url(#nestA)" stroke-width="34" stroke-linecap="round" opacity="0.82"/>
+  </g>
+
+  <!-- highlights on ribbons -->
+  <path d="M 226 582 C 304 672 470 708 584 700" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8" stroke-linecap="round"/>
+  <path d="M 320 674 C 404 748 596 758 700 680" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- sparkles -->
+  <g filter="url(#playShadow)">
+    <path d="M 766 268 C 772 298 780 306 810 312 C 780 318 772 326 766 356 C 760 326 752 318 722 312 C 752 306 760 298 766 268 Z" fill="url(#spark)"/>
+  </g>
+  <path d="M 290 300 C 294 320 300 326 320 330 C 300 334 294 340 290 360 C 286 340 280 334 260 330 C 280 326 286 320 290 300 Z" fill="#67E8F9" opacity="0.95"/>
+  <path d="M 806 452 C 809 465 813 469 826 472 C 813 475 809 479 806 492 C 803 479 799 475 786 472 C 799 469 803 465 806 452 Z" fill="#C4B5FD" opacity="0.9"/>
+  <circle cx="716" cy="222" r="9" fill="#FFD27A" opacity="0.9"/>
+  <circle cx="252" cy="470" r="7" fill="#67E8F9" opacity="0.8"/>
+  <circle cx="840" cy="640" r="8" fill="#FFB454" opacity="0.85"/>
+</svg>
