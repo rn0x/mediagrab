@@ -247,6 +247,12 @@ test('audio plans: TikTok uses video+ffmpeg conversion; photo posts use the /vid
   // Other video platforms convert audio from the downloaded clip first.
   assert.equal(getDownloadPlan('twitter', 'https://x.com/a/status/1', 'audio')[0].extractAudio, true);
   assert.equal(getDownloadPlan('pinterest', 'https://www.pinterest.com/pin/1/', 'audio')[0].extractAudio, true);
+  // Instagram share links are photo/carousel posts resolved by gallery-dl, so probe/audio start there.
+  const igShare = 'https://www.instagram.com/share/ID1e5mRDm';
+  assert.deepEqual(getDownloadPlan('instagram', igShare, 'audio'), [
+    { engine: 'gallery-dl', extractAudio: true },
+    { engine: 'yt-dlp', audioFromVideo: true },
+  ]);
 });
 
 test('Cache keys are stable and include the output profile', () => {

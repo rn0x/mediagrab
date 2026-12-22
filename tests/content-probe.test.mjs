@@ -7,6 +7,7 @@ import {
   unknownProbe,
   summarizeProbe,
   parseGalleryDlProbe,
+  parseGalleryDlQueuedUrls,
   parseYtDlpProbe,
 } from '../src/download/probe.mjs';
 import {
@@ -97,6 +98,13 @@ test('parseGalleryDlProbe detects photo-only, mixed and video entries', () => {
   const errors = JSON.stringify([[-1, { error: 'JSONDecodeError' }]]);
   assert.equal(parseGalleryDlProbe(errors), null);
   assert.equal(parseGalleryDlProbe('not json'), null);
+
+  // Instagram /share/ links emit a gallery-dl Queue message with the resolved post URL.
+  const queuedOut = JSON.stringify([[6, 'https://www.instagram.com/p/DYOvxNcAR15/?jplx=abc', { category: 'instagram', subcategory: 'share' }]]);
+  assert.equal(parseGalleryDlProbe(queuedOut), null);
+  assert.deepEqual(parseGalleryDlQueuedUrls(queuedOut), ['https://www.instagram.com/p/DYOvxNcAR15/?jplx=abc']);
+  assert.deepEqual(parseGalleryDlQueuedUrls('not json'), []);
+  assert.deepEqual(parseGalleryDlQueuedUrls(photoOnly), []);
 });
 
 test('parseYtDlpProbe detects photo-only, video audio, silent video, mixed and audio', () => {

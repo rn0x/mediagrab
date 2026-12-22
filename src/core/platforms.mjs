@@ -417,7 +417,7 @@ export function getDownloadPlan(platform, canonicalUrl, mode) {
         // Download the clip with yt-dlp and convert its audio with ffmpeg (reliable & matches user expectation).
         return [YTDLP_FROM_VIDEO, YTDLP, GALLERY_AUDIO];
       case 'instagram':
-        if (/^\/p\//.test(p)) return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
+        if (/^\/(p|share)\//.test(p)) return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
         return [YTDLP_FROM_VIDEO, GALLERY_AUDIO];
       case 'pinterest':
         return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];

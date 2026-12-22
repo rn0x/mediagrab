@@ -56,6 +56,24 @@ export function summarizeProbe({
   };
 }
 
+/** Extracts follow-up URLs from gallery-dl `[6, url, meta]` Queue messages (e.g. Instagram /share/ links). */
+export function parseGalleryDlQueuedUrls(stdout) {
+  let data;
+  try {
+    data = JSON.parse(String(stdout || '').trim());
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  const urls = [];
+  for (const msg of data) {
+    if (Array.isArray(msg) && msg[0] === 6 && typeof msg[1] === 'string' && /^https?:\/\//i.test(msg[1])) {
+      urls.push(msg[1]);
+    }
+  }
+  return urls;
+}
+
 /** Parses `gallery-dl -j` output into media counts (type 3 = URL media entries). */
 export function parseGalleryDlProbe(stdout) {
   let data;
@@ -158,7 +176,7 @@ export function parseYtDlpProbe(info) {
   });
 }
 
-async function probeWithGalleryDl({ url, platform, tools, config, signal, timeoutMs = 15_000, maxItems = 20, logger }) {
+async function probeWithGalleryDl({ url, platform, tools, config, signal, timeoutMs = 15_000, maxItems = 20, logger, depth = 0 }) {
   const args = [
     '--config-ignore',
     '-j',
@@ -189,7 +207,17 @@ async function probeWithGalleryDl({ url, platform, tools, config, signal, timeou
     logger?.debug?.('gallery-dl probe failed', { url, code: res.code, timedOut: res.timedOut, raw: String(res.stderrTail || '').slice(-300) });
     return null;
   }
-  return parseGalleryDlProbe(res.stdoutTail);
+  const direct = parseGalleryDlProbe(res.stdoutTail);
+  if (direct) return direct;
+  // gallery-dl occasionally emits a Queue message (`[6, resolvedUrl, meta]`) for share links,
+  // e.g. Instagram /share/<token> -> /p/<shortcode>/?jplx=... — probe the resolved URL once.
+  if (depth < 1) {
+    const queued = parseGalleryDlQueuedUrls(res.stdoutTail);
+    if (queued.length > 0 && queued[0] !== url && !signal?.aborted) {
+      return probeWithGalleryDl({ url: queued[0], platform, tools, config, signal, timeoutMs, maxItems, logger, depth: depth + 1 });
+    }
+  }
+  return null;
 }
 
 async function probeWithYtDlp({ url, platform, tools, config, signal, timeoutMs = 18_000, maxItems = 20, logger }) {
@@ -248,7 +276,7 @@ function probeOrder(platform, url) {
   }
   switch (platform) {
     case 'instagram':
-      return /^\/p\//.test(pathname) ? ['gallery-dl', 'yt-dlp'] : ['yt-dlp', 'gallery-dl'];
+      return /^\/(p|share)\//.test(pathname) ? ['gallery-dl', 'yt-dlp'] : ['yt-dlp', 'gallery-dl'];
     case 'pinterest':
       return ['gallery-dl', 'yt-dlp'];
     case 'twitter':
