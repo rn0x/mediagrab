@@ -1,13 +1,16 @@
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { AppError, classifyFailure } from '../core/errors.mjs';
 import { getDownloadPlan } from '../core/platforms.mjs';
 import { runYtDlp } from './ytdlp.mjs';
 import { runGalleryDl } from './gallerydl.mjs';
 import { extractAudioFiles, isVideoExt } from './ffmpeg.mjs';
+import { fetchTikTokPhotoPost, downloadTikTokImages, tiktokVideoVariantUrl } from './tiktok.mjs';
 import { listFilesRecursive, ensureDir, removeDir, fileSize } from '../util/fs.mjs';
 
 const METADATA_EXT = /\.(json|txt|part|ytdl|tmp|temp|log|description)$/i;
 const ATTEMPT_TIMEOUT_MS = 10 * 60_000;
+const AUDIO_SOURCE_MAX_HEIGHT = 720;
 
 export function collectMediaFiles(files) {
   const filtered = files.filter((file) => {
@@ -31,9 +34,11 @@ function throwIfAborted(signal) {
 
 /**
  * Executes the platform/mode download plan with:
- *  - engine fallback (yt-dlp <-> gallery-dl)
+ *  - engine fallback (yt-dlp / gallery-dl / tiktok-photos)
+ *  - audio mode: download a video clip then extract its audio with ffmpeg when needed
  *  - automatic video height ladder when a file exceeds the Telegram size limit
  *  - parallel-safe temp directories + guaranteed cleanup by the caller
+ * Also returns `metaFiles` (JSON sidecars) so the worker can read title/description metadata.
  */
 export async function downloadMedia({ job, settings, tools, config, workRoot, signal, onProgress, logger }) {
   const mode = job.mode;
@@ -46,41 +51,63 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
   const attempts = [];
   const seen = new Set();
   const pushAttempt = (attempt) => {
-    const key = `${attempt.engine}|${attempt.height ?? ''}|${attempt.extractAudio ? 'a' : ''}`;
+    const audioTag =
+      attempt.engine === 'yt-dlp' ? (mode === 'audio' ? (attempt.audioFromVideo ? 'av' : 'a') : 'v') : '';
+    const key = `${attempt.engine}|${audioTag}|${attempt.height ?? ''}|${attempt.extractAudio ? 'ea' : ''}|${attempt.urlVariant || ''}`;
     if (seen.has(key)) return;
     seen.add(key);
     attempts.push(attempt);
   };
   for (const p of plan) {
+    const isYt = p.engine === 'yt-dlp';
+    const audioFromVideo = Boolean(p.audioFromVideo);
     pushAttempt({
       engine: p.engine,
       extractAudio: Boolean(p.extractAudio),
-      height: p.engine === 'yt-dlp' && mode === 'video' ? initialHeight : undefined,
+      audioFromVideo,
+      urlVariant: p.urlVariant || null,
+      height: isYt
+        ? mode === 'video'
+          ? initialHeight
+          : audioFromVideo
+            ? Math.min(initialHeight || AUDIO_SOURCE_MAX_HEIGHT, AUDIO_SOURCE_MAX_HEIGHT)
+            : undefined
+        : undefined,
     });
   }
 
   let index = 0;
   let lastError = null;
   let sawTooLarge = false;
+  const failures = [];
 
   while (index < attempts.length) {
     const attempt = attempts[index];
     index += 1;
-    const suffix = `${attempt.engine}${attempt.height ? `-h${attempt.height}` : ''}${attempt.extractAudio ? '-audio' : ''}`;
+    const modeTag = attempt.engine === 'yt-dlp' ? (mode === 'audio' ? (attempt.audioFromVideo ? 'av' : 'a') : 'v') : '';
+    const suffix = `${attempt.engine}${modeTag ? `-${modeTag}` : ''}${attempt.height ? `-h${attempt.height}` : ''}${attempt.extractAudio ? '-audio' : ''}`;
     const attemptDir = path.join(workRoot, `try-${index}-${suffix}`);
     await ensureDir(attemptDir);
 
     try {
       let files = [];
+      let allFiles = [];
 
       if (attempt.engine === 'yt-dlp') {
+        const useVideoForAudio = mode === 'audio' && attempt.audioFromVideo;
+        const effectiveMode = useVideoForAudio ? 'video' : mode;
+        const sourceUrl =
+          attempt.urlVariant === 'video' && job.platform === 'tiktok'
+            ? tiktokVideoVariantUrl(job.normalized_url)
+            : job.normalized_url;
+
         const res = await runYtDlp({
           tools,
           config,
-          url: job.normalized_url,
+          url: sourceUrl,
           platform: job.platform,
           workDir: attemptDir,
-          mode,
+          mode: effectiveMode,
           height: attempt.height,
           settings,
           signal,
@@ -88,7 +115,8 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
           onProgress,
           logger,
         });
-        files = collectMediaFiles(await listFilesRecursive(attemptDir));
+        allFiles = await listFilesRecursive(attemptDir);
+        files = collectMediaFiles(allFiles);
         if (files.length === 0) {
           if (res.aborted) throwIfAborted(signal);
           throw classifyFailure({
@@ -100,7 +128,21 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
             spawnError: res.spawnError,
           });
         }
-      } else {
+        if (useVideoForAudio) {
+          const videos = files.filter(isVideoExt);
+          if (videos.length === 0) {
+            throw new AppError('NO_AUDIO', { engine: 'yt-dlp', raw: 'No video stream found to extract audio from' });
+          }
+          files = await extractAudioFiles({
+            inputs: videos,
+            outDir: path.join(attemptDir, '_audio'),
+            format: settings.audioFormat,
+            bitrate: settings.audioBitrate,
+            tools,
+            signal,
+          });
+        }
+      } else if (attempt.engine === 'gallery-dl') {
         const res = await runGalleryDl({
           tools,
           config,
@@ -114,7 +156,8 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
           maxItems,
           logger,
         });
-        files = collectMediaFiles(await listFilesRecursive(attemptDir));
+        allFiles = await listFilesRecursive(attemptDir);
+        files = collectMediaFiles(allFiles);
 
         if (attempt.extractAudio) {
           if (res.aborted) throwIfAborted(signal);
@@ -153,8 +196,33 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
             spawnError: res.spawnError,
           });
         }
+      } else if (attempt.engine === 'tiktok-photos') {
+        const post = await fetchTikTokPhotoPost({
+          url: job.normalized_url,
+          tools,
+          config,
+          signal,
+          timeoutMs: ATTEMPT_TIMEOUT_MS,
+          logger,
+        });
+        const imageUrls = post.images.slice(0, maxItems);
+        const downloaded = await downloadTikTokImages({ imageUrls, outDir: attemptDir, signal, logger });
+        await fsp.writeFile(
+          path.join(attemptDir, 'tiktok.info.json'),
+          JSON.stringify({
+            title: post.title || null,
+            description: post.description || post.title || null,
+            uploader: post.uploader || null,
+          }),
+          'utf8',
+        );
+        files = downloaded;
+        allFiles = await listFilesRecursive(attemptDir);
+      } else {
+        throw new AppError('INTERNAL', { raw: `Unknown engine: ${attempt.engine}` });
       }
 
+      const metaFiles = allFiles.filter((f) => String(f).toLowerCase().endsWith('.json'));
       if (files.length === 0) throw new AppError('NO_FILES', { engine: attempt.engine });
       if (files.length > maxItems) files = files.slice(0, maxItems);
 
@@ -186,6 +254,7 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
         engine: attempt.engine,
         engineTag: suffix,
         files,
+        metaFiles,
         totalBytes,
         attemptDir,
         attemptsTried: index,
@@ -196,6 +265,7 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
         err instanceof AppError ? err : new AppError('INTERNAL', { raw: err?.stack || err?.message || String(err), cause: err });
       appErr.engine = appErr.engine || attempt.engine;
       lastError = appErr;
+      failures.push(appErr);
       logger?.warn?.('download attempt failed', {
         jobId: job.id,
         engine: attempt.engine,
@@ -207,5 +277,13 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
   }
 
   if (sawTooLarge) throw new AppError('FILE_TOO_LARGE', { raw: lastError?.raw || '' });
-  throw lastError || new AppError('NO_FILES');
+  if (failures.length === 0) throw new AppError('NO_FILES');
+  // Prefer the primary/meaningful failure over unhelpful fallback errors like "Unsupported URL".
+  const chosen = failures.find((f) => !['UNSUPPORTED_URL', 'NO_FILES'].includes(f.code)) || failures[0];
+  chosen.attempts = failures.map((f) => ({
+    engine: f.engine || null,
+    code: f.code,
+    raw: String(f.raw || '').slice(-400),
+  }));
+  throw chosen;
 }

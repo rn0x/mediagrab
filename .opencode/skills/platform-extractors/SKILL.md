@@ -22,7 +22,7 @@ description: "Diagnose and extend yt-dlp and gallery-dl extraction: platform rou
 |---|---|---|---|
 | youtube | watch / youtu.be / shorts / live (canonicalized to watch?v=ID) | `yt-dlp` | Needs Deno + bgutil PO token on servers |
 | tiktok | `/@u/video/ID`, vm/vt short links | `yt-dlp → gallery-dl` | yt-dlp has native JS challenge solver (2026.01.29+), always impersonates via curl_cffi |
-| tiktok | `/@u/photo/ID` | `gallery-dl → yt-dlp` | Photo slideshows are galleries |
+| tiktok | `/@u/photo/ID` | `tiktok-photos → gallery-dl` | Custom helper: yt-dlp's TikTok extractor reads `imagePost.images` (gallery-dl TikTok web extractor often gets 403) |
 | instagram | `/reel/`, `/tv/` | `yt-dlp → gallery-dl` | Video/reel fast path |
 | instagram | `/p/` | `gallery-dl → yt-dlp` | Carousels (photos/video/mixed) |
 | instagram | `/stories/`, others | `gallery-dl → yt-dlp` | Needs cookies for stories |
@@ -34,8 +34,7 @@ description: "Diagnose and extend yt-dlp and gallery-dl extraction: platform rou
 | twitter/x | unresolved `t.co` | `yt-dlp → gallery-dl` | yt-dlp follows redirect |
 | generic | any other non-root URL | `yt-dlp → gallery-dl` | Broadest coverage first |
 
-Audio mode: `yt-dlp` first for every platform; fallback `gallery-dl --filter <videos only>` + ffmpeg extract for the
-gallery-capable platforms. YouTube/Facebook/generic are `yt-dlp` only.
+Audio mode: YouTube uses direct `yt-dlp` audio. Video-centric platforms (TikTok video, Instagram reels, Pinterest, Snapchat, X) download the clip and extract audio with ffmpeg (`audioFromVideo` / `extractAudio`); TikTok `/photo/` uses yt-dlp with URL variant `/video/` for the background sound; Facebook/generic try direct audio first then video+ffmpeg. If a fresh cached video exists for the URL (with `meta_json`), the worker extracts audio locally from it via ffmpeg first. Also see `tiktok.mjs` (`parseTikTokPostUrl`, `tiktokVideoVariantUrl`, `fetchTikTokPhotoPost`) and `scripts/tiktok_post.py`.
 
 Profile/channel/board/playlist URLs are intentionally rejected (`PROFILE_LINK`) so quotas and queues stay bounded.
 If product requirements change, cap items via `maxAlbumItems` + gallery-dl `--range` before allowing them.

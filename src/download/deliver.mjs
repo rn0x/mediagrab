@@ -90,19 +90,22 @@ function pickString(...values) {
 /** Reads yt-dlp info JSON and gallery-dl metadata JSON sidecars. */
 export async function readMetadata(files) {
   const meta = { title: null, uploader: null, description: null, duration: null };
-  const jsonFiles = files.filter((f) => f.toLowerCase().endsWith('.json')).slice(0, 6);
+  const jsonFiles = (Array.isArray(files) ? files : [])
+    .filter((f) => String(f).toLowerCase().endsWith('.json'))
+    .slice(0, 8);
   for (const file of jsonFiles) {
     try {
       const st = await fsp.stat(file);
       if (!st.isFile() || st.size > 512 * 1024) continue;
       const data = JSON.parse(await fsp.readFile(file, 'utf8'));
       if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
-      meta.title ||= pickString(data.title, data.fulltitle, data.track, data.song, data.caption);
+      meta.title ||= pickString(data.title, data.fulltitle, data.track, data.song);
       meta.uploader ||= pickString(
         data.uploader,
         data.channel,
         data.creator,
         data.uploader_id,
+        data.uploader_name,
         data.user,
         data.username,
         data.owner,
@@ -111,7 +114,18 @@ export async function readMetadata(files) {
         data.account,
         data.fullname,
       );
-      meta.description ||= pickString(data.description, data.caption, data.desc, data.fulltitle);
+      meta.description ||= pickString(
+        data.description,
+        data.caption,
+        data.desc,
+        data.description_text,
+        data.desc_text,
+        data.full_text,
+        data.content,
+        data.text,
+        data.post_text,
+        data.note,
+      );
       const dur = Number(data.duration ?? data.video_duration);
       if (!meta.duration && Number.isFinite(dur) && dur > 0) meta.duration = dur;
     } catch {
@@ -214,11 +228,53 @@ export function buildCaption({ lang = 'ar', platform = 'generic', meta = {}, ite
     : t(L, mode === 'audio' ? 'caption.default_audio' : 'caption.default_video', { platform: platformLabel });
   const lines = [`<b>${escapeHtml(title)}</b>`];
   if (meta.uploader) lines.push(escapeHtml(truncate(meta.uploader, 60)));
-  if (meta.description && meta.description !== meta.title) {
-    lines.push(escapeHtml(truncate(meta.description, 180)));
-  }
   lines.push(t(L, 'caption.files', { count: items.length, size: formatBytes(totalBytes) }));
   return lines.join('\n');
+}
+
+/**
+ * Builds the optional follow-up message containing the post's full description/caption.
+ * Returns null when there is no meaningful description or it duplicates the title.
+ */
+export function buildDescriptionMessage(lang, description, title = '') {
+  const raw = typeof description === 'string' ? description.trim() : '';
+  if (!raw) return null;
+  if (title && raw === String(title).trim()) return null;
+  const L = normalizeLanguage(lang) || defaultLanguage();
+  const header = escapeHtml(t(L, 'description.header'));
+  const source = raw.length > 6000 ? raw.slice(0, 6000) : raw;
+  let lo = 0;
+  let hi = source.length;
+  let best = '';
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const candidate = escapeHtml(source.slice(0, mid).trimEnd()) + (mid < raw.length ? '…' : '');
+    if (candidate.length <= 3800) {
+      best = candidate;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (!best) best = '…';
+  return `<b>${header}</b>\n${best}`;
+}
+
+/** Sends a description follow-up message; failures are logged and never fail the job. */
+export async function sendDescriptionMessage(bot, chatId, descriptionHtml) {
+  if (!descriptionHtml) return false;
+  try {
+    await callTelegram(() =>
+      bot.api.sendMessage(chatId, descriptionHtml, {
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+      }),
+    );
+    return true;
+  } catch (err) {
+    logger.warn('description message failed', { error: describeTelegramError(err) });
+    return false;
+  }
 }
 
 function extractFileInfo(message) {

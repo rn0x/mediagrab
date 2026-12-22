@@ -179,6 +179,14 @@ const MIGRATIONS = [
       PRAGMA user_version = 2;
     `,
   },
+  {
+    version: 3,
+    sql: `
+      ALTER TABLE media_cache ADD COLUMN description TEXT;
+      ALTER TABLE media_cache ADD COLUMN meta_json TEXT;
+      PRAGMA user_version = 3;
+    `,
+  },
 ];
 
 function migrate(raw) {

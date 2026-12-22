@@ -39,6 +39,24 @@ export class MediaCache {
     }
   }
 
+  /** Latest fresh cache entry that contains downloadable video files for this URL (used to extract audio locally). */
+  findVideoEntry(platform, normalizedUrl, now = Date.now()) {
+    const row = this.db.get(
+      `SELECT * FROM media_cache
+       WHERE platform = ? AND normalized_url = ? AND mode = 'video' AND has_video = 1 AND expires_at > ?
+       ORDER BY created_at DESC LIMIT 1`,
+      platform,
+      normalizedUrl,
+      now,
+    );
+    if (!row) return null;
+    try {
+      return { ...row, items: JSON.parse(row.items_json) };
+    } catch {
+      return null;
+    }
+  }
+
   save({
     cacheKey,
     url,
@@ -48,6 +66,8 @@ export class MediaCache {
     mediaType,
     items,
     caption,
+    description = null,
+    metaJson = null,
     hasVideo,
     hasAudio,
     counts,
@@ -58,12 +78,13 @@ export class MediaCache {
     const expiresAt = now + Math.max(1, Number(ttlHours) || 24) * 3600_000;
     this.db.run(
       `INSERT INTO media_cache
-         (cache_key, url, normalized_url, platform, mode, media_type, items_json, caption, item_count, total_bytes,
-          videos_count, photos_count, audios_count, has_video, has_audio, created_at, expires_at, hits, last_hit_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)
+         (cache_key, url, normalized_url, platform, mode, media_type, items_json, caption, description, meta_json, item_count,
+          total_bytes, videos_count, photos_count, audios_count, has_video, has_audio, created_at, expires_at, hits, last_hit_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)
        ON CONFLICT(cache_key) DO UPDATE SET
          url = excluded.url, normalized_url = excluded.normalized_url, platform = excluded.platform, mode = excluded.mode,
          media_type = excluded.media_type, items_json = excluded.items_json, caption = excluded.caption,
+         description = excluded.description, meta_json = excluded.meta_json,
          item_count = excluded.item_count, total_bytes = excluded.total_bytes, videos_count = excluded.videos_count,
          photos_count = excluded.photos_count, audios_count = excluded.audios_count, has_video = excluded.has_video,
          has_audio = excluded.has_audio, created_at = excluded.created_at, expires_at = excluded.expires_at,
@@ -76,6 +97,8 @@ export class MediaCache {
       mediaType || null,
       JSON.stringify(items),
       caption || null,
+      description || null,
+      metaJson || null,
       items.length,
       totalBytes || 0,
       counts?.videos || 0,

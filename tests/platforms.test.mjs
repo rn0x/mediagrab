@@ -98,7 +98,7 @@ test('TikTok canonicalization strips query and chooses gallery-dl for photo post
 
   const photo = analyzeLink('https://www.tiktok.com/@user/photo/1234567890123?lang=ar');
   assert.equal(photo.ok, true);
-  assert.deepEqual(getDownloadPlan('tiktok', photo.canonicalUrl, 'video').map((p) => p.engine), ['gallery-dl', 'yt-dlp']);
+  assert.deepEqual(getDownloadPlan('tiktok', photo.canonicalUrl, 'video').map((p) => p.engine), ['tiktok-photos', 'gallery-dl']);
 
   const profile = analyzeLink('https://www.tiktok.com/@user');
   assert.equal(profile.ok, false);
@@ -111,7 +111,7 @@ test('Instagram reels, posts, stories and profiles are routed correctly', () => 
   assert.equal(reel.canonicalUrl, 'https://www.instagram.com/reel/ABC123');
   assert.deepEqual(getDownloadPlan('instagram', reel.canonicalUrl, 'video').map((p) => p.engine), ['yt-dlp', 'gallery-dl']);
   assert.deepEqual(getDownloadPlan('instagram', reel.canonicalUrl, 'audio'), [
-    { engine: 'yt-dlp' },
+    { engine: 'yt-dlp', audioFromVideo: true },
     { engine: 'gallery-dl', extractAudio: true },
   ]);
 
@@ -201,6 +201,22 @@ test('Generic sites work via yt-dlp then gallery-dl; homepages are rejected', ()
   assert.equal(ok.canonicalUrl, 'https://vimeo.com/123456789');
   assert.deepEqual(getDownloadPlan('generic', ok.canonicalUrl, 'video').map((p) => p.engine), ['yt-dlp', 'gallery-dl']);
   assert.equal(analyzeLink('https://example.com/').code, 'PROFILE_LINK');
+});
+
+test('audio plans: TikTok uses video+ffmpeg conversion; photo posts use the /video/ variant; YouTube stays direct', () => {
+  const ttVideo = 'https://www.tiktok.com/@user/video/1234567890123';
+  const ttPhoto = 'https://www.tiktok.com/@user/photo/1234567890123';
+  const yt = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  assert.deepEqual(getDownloadPlan('youtube', yt, 'audio'), [{ engine: 'yt-dlp' }]);
+  const tiktokAudio = getDownloadPlan('tiktok', ttVideo, 'audio');
+  assert.equal(tiktokAudio[0].engine, 'yt-dlp');
+  assert.equal(tiktokAudio[0].audioFromVideo, true);
+  assert.deepEqual(getDownloadPlan('tiktok', ttPhoto, 'audio'), [{ engine: 'yt-dlp', urlVariant: 'video' }]);
+  // Video mode for TikTok photo posts uses the built-in TikTok helper first.
+  assert.deepEqual(getDownloadPlan('tiktok', ttPhoto, 'video'), [{ engine: 'tiktok-photos' }, { engine: 'gallery-dl' }]);
+  // Other video platforms convert audio from the downloaded clip first.
+  assert.equal(getDownloadPlan('twitter', 'https://x.com/a/status/1', 'audio')[0].extractAudio, true);
+  assert.equal(getDownloadPlan('pinterest', 'https://www.pinterest.com/pin/1/', 'audio')[0].extractAudio, true);
 });
 
 test('Cache keys are stable and include the output profile', () => {

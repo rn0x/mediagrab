@@ -197,6 +197,17 @@ export class ToolManager {
     return whichSync('deno') || managed;
   }
 
+  /** Python interpreter that has yt_dlp available (used by the TikTok photo helper). */
+  resolvePython() {
+    if (this.mode === 'pip') {
+      const p = this.pipVenvPythonPath();
+      if (fs.existsSync(p)) return p;
+    }
+    const vp = this.venvPythonPath();
+    if (fs.existsSync(vp)) return vp;
+    return whichSync('python3') || whichSync('python') || whichSync('py') || null;
+  }
+
   hasAria2c() {
     if (!this._whichCache.has('aria2c')) this._whichCache.set('aria2c', Boolean(whichSync('aria2c')));
     return this._whichCache.get('aria2c');
@@ -463,7 +474,7 @@ export class ToolManager {
     this.log.info('Installing/upgrading gallery-dl via pip');
     const res = await runProcess({
       command: pythonCmd,
-      args: ['-m', 'pip', 'install', '--disable-pip-version-check', '--upgrade', 'gallery-dl'],
+      args: ['-m', 'pip', 'install', '--disable-pip-version-check', '--upgrade', 'gallery-dl', 'yt-dlp[default,curl-cffi]'],
       timeoutMs: 6 * 60_000,
       env: this.childEnv(),
     });

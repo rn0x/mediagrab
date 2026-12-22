@@ -433,5 +433,7 @@
   "admin.broadcast.confirm_hint": "Press “Publish now” or “Cancel” on the preview message, or send /cancel.",
   "admin.broadcast.no_pending": "There is no broadcast awaiting confirmation.",
   "admin.broadcast.publishing": "Publishing the broadcast to {count} user(s)...",
-  "admin.broadcast.cancelled_alert": "Broadcast cancelled."
+  "admin.broadcast.cancelled_alert": "Broadcast cancelled.",
+  "description.header": "Description",
+  "job.extracting_audio": "Extracting audio from the video..."
 }

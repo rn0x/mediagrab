@@ -24,10 +24,13 @@ safe-change recipes.
    - `buildCacheKey(platform, canonicalUrl, mode, settings)` → `hasFreshCache = Boolean(cache.get(key))`.
    - `queue.enqueue({...})` in ONE SQLite transaction: pending-request check → per-user active limit → queue size limit → quota check+increment → optional parent (in-flight dedupe → `waiting`) → insert job → mark pending request used.
    - Edit card → queued/waiting text; `incrementUserRequests`.
-4. **Worker** (`services/worker.mjs`): claim queued job → cache fast path (`_serveFromCache`) OR download plan
-   (`downloadMedia`) → `readMetadata` → move files to `data/files/<cacheKey>/` → `prepareMedia` (ffprobe, optional lossless remux) →
-   `buildCaption` → optional toggle keyboard (new pending request, 1h TTL) → `sendPrepared` → save `media_cache` with file_ids →
-   `queue.complete` → `stats.recordSuccess` → edit status → `_serveWaiters` (deliver cache result to duplicate jobs).
+4. **Worker** (`services/worker.mjs`): claim queued job → cache fast path (`_serveFromCache`: media, description follow-up, toggle keyboard) OR
+   (audio mode) extract audio locally from fresh cached video entry (`cache.findVideoEntry`, requires `meta_json`) OR download plan
+   (`downloadMedia` returns `files` + `metaFiles`) → `readMetadata(metaFiles)` (+ caption-platform fallback: description=title, clear duplicate title) →
+   move media to `data/files/<cacheKey>/` → `prepareMedia` (ffprobe, optional lossless remux) → `buildCaption` →
+   `buildDescriptionMessage` → optional toggle keyboard (new pending request, 1h TTL) → `sendPrepared` → send description follow-up message →
+   save `media_cache` with file_ids, `description` and `meta_json` → `queue.complete` → `stats.recordSuccess` → edit status → `_serveWaiters`
+   (deliver cache result + description to duplicate jobs).
 5. **Errors**: `_handleJobError` → shutdown? requeue (attempts decremented) → user blocked? mark blocked → retryable & attempts < max?
    `scheduleRetry` + edit "إعادة المحاولة" → else `_failJob` (refund once, fail row, stats failure, error_logs, edit user msg, promote waiters, throttled admin alert).
 

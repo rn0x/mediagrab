@@ -433,5 +433,7 @@
   "admin.broadcast.confirm_hint": "اضغط «نشر الآن» أو «إلغاء» في رسالة المعاينة، أو أرسل /cancel.",
   "admin.broadcast.no_pending": "لا توجد إذاعة بانتظار التأكيد.",
   "admin.broadcast.publishing": "جاري نشر الإذاعة إلى {count} مستخدم...",
-  "admin.broadcast.cancelled_alert": "تم إلغاء الإذاعة."
+  "admin.broadcast.cancelled_alert": "تم إلغاء الإذاعة.",
+  "description.header": "الوصف",
+  "job.extracting_audio": "جاري استخراج الصوت من الفيديو..."
 }

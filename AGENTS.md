@@ -8,7 +8,7 @@ UI strings live in `locales/*.json` (drop in a new JSON file to add a language �
 
 ```bash
 npm install                 # only dependency: grammy
-npm test                    # node --test "tests/*.test.mjs"  (58 tests incl. i18n parity)
+npm test                    # node --test "tests/*.test.mjs"  (63 tests incl. i18n parity)
 npm run check               # node --check on every .mjs file
 npm run doctor              # environment / tools / DB health report
 npm start                   # run the bot (needs BOT_TOKEN + ADMIN_IDS, or test with SKIP_TOOLS_BOOTSTRAP=true)
@@ -86,7 +86,10 @@ and decrements attempts via `requeueForShutdown()`. Startup calls `queue.recover
 ## Engine routing (`getDownloadPlan`)
 
 - YouTube / Facebook: `[yt-dlp]`.
-- TikTok: `/photo/` → `[gallery-dl, yt-dlp]`, else `[yt-dlp, gallery-dl]`.
+- TikTok: `/photo/` → `[tiktok-photos, gallery-dl]` (custom helper in `src/download/tiktok.mjs` + `scripts/tiktok_post.py` using yt-dlp's TikTok extractor to read `imagePost.images`); else `[yt-dlp, gallery-dl]`.
+- Audio mode (converted with ffmpeg): YouTube direct `[yt-dlp]`; TikTok video → `[yt-dlp(audioFromVideo), yt-dlp(direct audio), gallery-dl(extractAudio)]`; TikTok `/photo/` → `[yt-dlp urlVariant=video]` (background sound); Instagram/Pinterest/Twitter/Snapchat → video+ffmpeg attempts (`yt-dlp audioFromVideo` / `gallery-dl extractAudio`) in platform-specific order; Facebook/generic → direct audio first then `yt-dlp audioFromVideo`. If the same URL has a fresh cached video entry (with `meta_json`), the worker extracts audio locally from the cached video using ffmpeg without network.
+- Metadata sidecars (`info.json`, gallery-dl `*.json`, `tiktok.info.json`) are excluded from media files but returned as `metaFiles`; worker reads title/uploader/description, sends the full description as a follow-up message after the media (also on cache hits/waiters), and stores it with `meta_json` in `media_cache` (migration v3). For caption platforms, a description equal to the title clears the title to avoid duplication.
+- When every engine fails, `downloadMedia` prefers the first meaningful error (not `UNSUPPORTED_URL`/`NO_FILES` from a fallback) and attaches all attempt errors to `AppError.attempts` for logs/admin diagnostics.
 - Instagram: `/p/` → `[gallery-dl, yt-dlp]`; `/reel/`, `/tv/` → `[yt-dlp, gallery-dl]`; stories/other → `[gallery-dl, yt-dlp]`.
 - Pinterest: `[gallery-dl, yt-dlp]`. Snapchat: `/spotlight/` → `[yt-dlp, gallery-dl]`, else `[gallery-dl, yt-dlp]`.
 - X/Twitter: `[gallery-dl, yt-dlp]` (unresolved `t.co` → `[yt-dlp, gallery-dl]`).

@@ -372,8 +372,10 @@ export function platformDisplayName(lang, platform) {
 }
 
 const YTDLP = { engine: 'yt-dlp' };
+const YTDLP_FROM_VIDEO = { engine: 'yt-dlp', audioFromVideo: true };
 const GALLERY = { engine: 'gallery-dl' };
 const GALLERY_AUDIO = { engine: 'gallery-dl', extractAudio: true };
+const TIKTOK_PHOTOS = { engine: 'tiktok-photos' };
 
 /**
  * Ordered engines for a job. First engine is the fast path; later ones are fallbacks.
@@ -390,8 +392,29 @@ export function getDownloadPlan(platform, canonicalUrl, mode) {
   }
 
   if (mode === 'audio') {
-    if (platform === 'youtube' || platform === 'facebook' || platform === 'generic') return [YTDLP];
-    return [YTDLP, GALLERY_AUDIO];
+    switch (platform) {
+      case 'youtube':
+        return [YTDLP];
+      case 'tiktok':
+        // Photo posts have no video stream; yt-dlp's TikTok extractor only handles /video/<id>,
+        // which also exposes the post's background sound track.
+        if (/\/photo\//.test(p)) return [{ engine: 'yt-dlp', urlVariant: 'video' }];
+        // Download the clip with yt-dlp and convert its audio with ffmpeg (reliable & matches user expectation).
+        return [YTDLP_FROM_VIDEO, YTDLP, GALLERY_AUDIO];
+      case 'instagram':
+        if (/^\/p\//.test(p)) return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
+        return [YTDLP_FROM_VIDEO, GALLERY_AUDIO];
+      case 'pinterest':
+        return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
+      case 'snapchat':
+        return /^\/spotlight\//.test(p) ? [YTDLP_FROM_VIDEO, GALLERY_AUDIO] : [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
+      case 'twitter':
+        return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
+      case 'facebook':
+        return [YTDLP, YTDLP_FROM_VIDEO];
+      default:
+        return [YTDLP, YTDLP_FROM_VIDEO, GALLERY_AUDIO];
+    }
   }
 
   switch (platform) {
@@ -400,7 +423,7 @@ export function getDownloadPlan(platform, canonicalUrl, mode) {
     case 'facebook':
       return [YTDLP];
     case 'tiktok':
-      return /\/photo\//.test(p) ? [GALLERY, YTDLP] : [YTDLP, GALLERY];
+      return /\/photo\//.test(p) ? [TIKTOK_PHOTOS, GALLERY] : [YTDLP, GALLERY];
     case 'instagram':
       if (/^\/p\//.test(p)) return [GALLERY, YTDLP];
       if (/^\/(reel|tv)\//.test(p)) return [YTDLP, GALLERY];

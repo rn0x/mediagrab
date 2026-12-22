@@ -1,13 +1,17 @@
 import path from 'node:path';
+import fsp from 'node:fs/promises';
 import { PLATFORMS } from '../core/platforms.mjs';
 import { AppError, appErrorFrom, userMessageFor } from '../core/errors.mjs';
 import { createPendingRequest } from '../core/requests.mjs';
 import { setUserBlocked, getUser, getUserLanguage } from '../core/users.mjs';
 import { downloadMedia } from '../download/dispatcher.mjs';
+import { extractAudioFiles } from '../download/ffmpeg.mjs';
 import {
   readMetadata,
   prepareMedia,
   buildCaption,
+  buildDescriptionMessage,
+  sendDescriptionMessage,
   sendPrepared,
   sendCached,
   buildCacheItems,
@@ -19,12 +23,14 @@ import {
   isUserBlockedError,
   isInvalidFileIdError,
 } from '../download/deliver.mjs';
-import { ensureDir, removeDir, moveFile } from '../util/fs.mjs';
+import { ensureDir, removeDir, moveFile, fileSize } from '../util/fs.mjs';
 import { escapeHtml, formatBytes, formatDuration, formatMs, progressBar, truncate } from '../util/format.mjs';
 import { logger as rootLogger } from '../logger.mjs';
 import { t, normalizeLanguage, defaultLanguage } from '../i18n/index.mjs';
 
 const JOB_TIMEOUT_MS = 15 * 60_000;
+// Platforms whose caption/description field doubles as the post text; avoid duplicate title+description.
+const CAPTION_PLATFORMS = new Set(['tiktok', 'instagram', 'pinterest', 'snapchat', 'twitter']);
 
 export function countKinds(items) {
   const counts = { videos: 0, photos: 0, audios: 0 };
@@ -232,24 +238,98 @@ export class WorkerService {
         edit(text).catch(() => {});
       };
 
-      const result = await downloadMedia({
-        job,
-        settings,
-        tools: this.tools,
-        config: this.config,
-        workRoot,
-        signal,
-        onProgress,
-        logger: this.log,
-      });
+      let downloadResult = null;
+      let meta = null;
 
-      // 3) Metadata + move to persistent cache dir
-      const meta = await readMetadata(result.files);
+      // Audio mode can be satisfied locally from an already-cached video for the same URL (ffmpeg extraction).
+      if (job.mode === 'audio') {
+        const videoEntry = this.cache.findVideoEntry(job.platform, job.normalized_url);
+        if (videoEntry && videoEntry.meta_json) {
+          const dir = this.cache.dirForKey(videoEntry.cache_key);
+          const inputs = [];
+          for (const item of videoEntry.items || []) {
+            if ((item.send_type === 'video' || item.kind === 'video') && item.local_name) {
+              const fp = path.join(dir, item.local_name);
+              const st = await fsp.stat(fp).catch(() => null);
+              if (st?.isFile() && st.size > 0) inputs.push(fp);
+            }
+          }
+          if (inputs.length > 0) {
+            try {
+              await edit(`${t(lang, 'job.extracting_audio')}\n${jobLine}`);
+              const audioDir = path.join(workRoot, 'from-cache');
+              await ensureDir(audioDir);
+              const audioFiles = await extractAudioFiles({
+                inputs,
+                outDir: audioDir,
+                format: settings.audioFormat,
+                bitrate: settings.audioBitrate,
+                tools: this.tools,
+                signal,
+              });
+              let bytes = 0;
+              for (const f of audioFiles) bytes += await fileSize(f);
+              if (audioFiles.length > 0) {
+                downloadResult = {
+                  engine: 'ffmpeg-cached-video',
+                  engineTag: 'ffmpeg-cached-video',
+                  files: audioFiles,
+                  metaFiles: [],
+                  totalBytes: bytes,
+                  attemptDir: audioDir,
+                  attemptsTried: 0,
+                };
+                try {
+                  meta = JSON.parse(videoEntry.meta_json);
+                } catch {
+                  meta = { title: null, uploader: null, description: null, duration: null };
+                }
+              }
+            } catch (err) {
+              if (signal?.aborted) throw err;
+              this.log.warn('audio extraction from cached video failed; downloading instead', {
+                jobId: job.id,
+                error: err.message,
+              });
+            }
+          }
+        }
+      }
+
+      if (!downloadResult) {
+        downloadResult = await downloadMedia({
+          job,
+          settings,
+          tools: this.tools,
+          config: this.config,
+          workRoot,
+          signal,
+          onProgress,
+          logger: this.log,
+        });
+        meta = await readMetadata(downloadResult.metaFiles || []);
+      }
+      meta = meta || { title: null, uploader: null, description: null, duration: null };
+      // Caption-style platforms: the post text is both title and description in some extractors.
+      if (!meta.description && CAPTION_PLATFORMS.has(job.platform) && meta.title) {
+        meta.description = meta.title;
+      }
+      if (
+        CAPTION_PLATFORMS.has(job.platform) &&
+        meta.description &&
+        meta.title &&
+        String(meta.description).trim() === String(meta.title).trim()
+      ) {
+        meta.title = null;
+      }
+      const descriptionText = buildDescriptionMessage(lang, meta.description, meta.title);
+
+      // 3) Move media files to the persistent cache dir
       const cacheDir = this.cache.dirForKey(job.cache_key);
       await removeDir(cacheDir).catch(() => {});
       await ensureDir(cacheDir);
       const movedFiles = [];
-      for (const src of result.files) {
+      for (const src of downloadResult.files) {
         const dest = path.join(cacheDir, path.basename(src));
         await moveFile(src, dest);
         movedFiles.push(dest);
@@ -287,6 +367,9 @@ export class WorkerService {
         meta,
       });
 
+      // Send the post description/caption as a follow-up message when available.
+      await sendDescriptionMessage(this.bot, job.chat_id, descriptionText);
+
       if (itemsToSend.length > 1 && keyboard?.markup) {
         await callTelegram(() =>
           this.bot.api.sendMessage(job.chat_id, t(lang, 'buttons.toggle_followup'), { reply_markup: keyboard.markup }),
@@ -310,6 +393,8 @@ export class WorkerService {
         mediaType,
         items: cacheItems,
         caption,
+        description: descriptionText,
+        metaJson: JSON.stringify(meta),
         hasVideo: deliveredCounts.videos > 0,
         hasAudio: deliveredCounts.audios > 0 || deliveredCounts.videos > 0,
         counts: deliveredCounts,
@@ -319,7 +404,7 @@ export class WorkerService {
 
       // 7) Complete + stats
       const completed = this.queue.complete(job.id, {
-        result: { engine: result.engine, cached: false, attemptsTried: result.attemptsTried },
+        result: { engine: downloadResult.engine, cached: false, attemptsTried: downloadResult.attemptsTried },
         mediaType,
         itemCount: cacheItems.length,
         totalBytes: deliveredBytes,
@@ -348,7 +433,7 @@ export class WorkerService {
         jobId: job.id,
         platform: job.platform,
         mode: job.mode,
-        engine: result.engine,
+        engine: downloadResult.engine,
         items: cacheItems.length,
         bytes: deliveredBytes,
         ms: Date.now() - startedAt,
@@ -394,6 +479,7 @@ export class WorkerService {
       /* non fatal */
     }
     this.cache.touch(job.cache_key);
+    await sendDescriptionMessage(this.bot, job.chat_id, cacheEntry.description || null);
 
     if (mergedItems.length > 1 && keyboard?.markup) {
       await callTelegram(() =>
@@ -482,6 +568,7 @@ export class WorkerService {
 
         const mergedItems = mergeCacheFileIds(entry.items, results);
         this.cache.touch(parentJob.cache_key);
+        await sendDescriptionMessage(this.bot, waiter.chat_id, entry.description || null);
         if (mergedItems.length > 1 && keyboard?.markup) {
           await callTelegram(() =>
             this.bot.api.sendMessage(waiter.chat_id, t(lang, 'buttons.toggle_followup'), { reply_markup: keyboard.markup }),
@@ -607,7 +694,12 @@ export class WorkerService {
       code: appErr.code,
       type: appErr.type,
       message: appErr.raw || appErr.message,
-      context: JSON.stringify({ engine: appErr.engine || null, mode: job.mode, url: job.url, attempts: job.attempts }),
+      context: JSON.stringify({
+        engine: appErr.engine || null,
+        mode: job.mode,
+        url: job.url,
+        attempts: appErr.attempts || null,
+      }),
     });
 
     const refundLine = refunded ? t(L, 'job.refund_line') : '';

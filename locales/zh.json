@@ -433,5 +433,7 @@
   "admin.broadcast.confirm_hint": "请按预览消息上的“立即发布”或“取消”，或发送 /cancel。",
   "admin.broadcast.no_pending": "没有等待确认的广播。",
   "admin.broadcast.publishing": "正在向 {count} 位用户发布广播...",
-  "admin.broadcast.cancelled_alert": "广播已取消。"
+  "admin.broadcast.cancelled_alert": "广播已取消。",
+  "description.header": "描述",
+  "job.extracting_audio": "正在从视频中提取音频..."
 }

@@ -433,5 +433,7 @@
   "admin.broadcast.confirm_hint": "Нажмите «Опубликовать» или «Отмена» под предпросмотром, или отправьте /cancel.",
   "admin.broadcast.no_pending": "Нет рассылки, ожидающей подтверждения.",
   "admin.broadcast.publishing": "Публикация рассылки для {count} пользователей...",
-  "admin.broadcast.cancelled_alert": "Рассылка отменена."
+  "admin.broadcast.cancelled_alert": "Рассылка отменена.",
+  "description.header": "Описание",
+  "job.extracting_audio": "Извлечение аудио из видео..."
 }
