@@ -89,6 +89,10 @@ export function listBroadcastRecipients(db) {
   return db.all('SELECT id FROM users WHERE is_blocked = 0 ORDER BY id').map((r) => r.id);
 }
 
+export function countBroadcastRecipients(db) {
+  return db.get('SELECT COUNT(*) AS c FROM users WHERE is_blocked = 0')?.c || 0;
+}
+
 export function languageMetaFor(language) {
   return getLanguageMeta(language);
 }

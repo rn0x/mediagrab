@@ -371,7 +371,7 @@
   "admin.blocked.reason_part": " • {reason}",
   "admin.blocked.unblocked_alert": "Пользователь разблокирован.",
   "admin.blocked.invalid_id": "Неверный ID.",
-  "admin.broadcast.prompt": "<b>Рассылка всем пользователям</b>\n\nОтправьте текст сообщения (поддерживается HTML, например <code>&lt;b&gt;текст&lt;/b&gt;</code>).\nОно будет отправлено всем незаблокированным пользователям с соблюдением лимитов Telegram.",
+  "admin.broadcast.prompt": "Отправьте содержимое рассылки:\n• Обычный текст\n• Фото, видео или файл с подписью\n• Альбом до 10 фото/видео\n\nСначала вы получите предпросмотр — публикация начнётся только после подтверждения.",
   "admin.broadcast.send_text": "Отправьте текст рассылки текстовым сообщением или /cancel для отмены.",
   "admin.broadcast.started": "<b>Рассылка началась...</b>\nОтчёт придёт по завершении.",
   "admin.broadcast.failed_alert": "Рассылка не удалась: {error}",
@@ -420,5 +420,18 @@
   "admin.cookies.fetch_unavailable": "Не удалось прочитать файл с сервера Telegram. Проверьте настройки локального сервера Bot API.",
   "buttons.cookie_upload": "Загрузить файл cookies",
   "buttons.cookie_delete": "Удалить cookies",
-  "admin.cookies.detail_hint": "Выберите действие:"
+  "admin.cookies.detail_hint": "Выберите действие:",
+  "buttons.broadcast_confirm": "Опубликовать",
+  "buttons.broadcast_cancel": "Отмена",
+  "admin.broadcast.unsupported": "Неподдерживаемый тип содержимого. Отправьте текст, фото/видео/файл с подписью или альбом фото/видео (до 10).",
+  "admin.broadcast.error_text_long": "Текст длиннее 4096 символов.",
+  "admin.broadcast.error_caption_long": "Подпись длиннее 1024 символов. Сократите её и отправьте снова.",
+  "admin.broadcast.error_too_many": "В альбоме больше 10 элементов.",
+  "admin.broadcast.preview_header": "Предпросмотр рассылки — будет отправлено {count} пользовател(ям):",
+  "admin.broadcast.confirm_prompt": "Опубликовать рассылку для {count} пользователей сейчас?",
+  "admin.broadcast.preview_failed": "Не удалось отправить предпросмотр: {error}",
+  "admin.broadcast.confirm_hint": "Нажмите «Опубликовать» или «Отмена» под предпросмотром, или отправьте /cancel.",
+  "admin.broadcast.no_pending": "Нет рассылки, ожидающей подтверждения.",
+  "admin.broadcast.publishing": "Публикация рассылки для {count} пользователей...",
+  "admin.broadcast.cancelled_alert": "Рассылка отменена."
 }

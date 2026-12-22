@@ -371,7 +371,7 @@
   "admin.blocked.reason_part": " • {reason}",
   "admin.blocked.unblocked_alert": "User unblocked.",
   "admin.blocked.invalid_id": "Invalid ID.",
-  "admin.broadcast.prompt": "<b>Broadcast to all users</b>\n\nSend the message text now (HTML supported, e.g. <code>&lt;b&gt;text&lt;/b&gt;</code>).\nIt will be sent to every non-blocked user respecting Telegram limits.",
+  "admin.broadcast.prompt": "Send the broadcast content now:\n• Plain text\n• A photo, video or document with a caption\n• An album of up to 10 photos/videos\n\nYou will receive a preview first; nothing is published until you confirm.",
   "admin.broadcast.send_text": "Send the broadcast text as a text message, or /cancel to abort.",
   "admin.broadcast.started": "<b>Broadcast started...</b>\nYou will get a report when it finishes.",
   "admin.broadcast.failed_alert": "Broadcast failed: {error}",
@@ -420,5 +420,18 @@
   "admin.cookies.fetch_unavailable": "Could not read the file from the Telegram server. Check the local Bot API server configuration.",
   "buttons.cookie_upload": "Upload cookie file",
   "buttons.cookie_delete": "Delete cookies",
-  "admin.cookies.detail_hint": "Choose an action:"
+  "admin.cookies.detail_hint": "Choose an action:",
+  "buttons.broadcast_confirm": "Publish now",
+  "buttons.broadcast_cancel": "Cancel",
+  "admin.broadcast.unsupported": "Unsupported content. Send text, a photo/video/document with a caption, or an album of photos/videos (up to 10).",
+  "admin.broadcast.error_text_long": "Text is longer than 4096 characters.",
+  "admin.broadcast.error_caption_long": "Caption is longer than 1024 characters. Shorten it and send again.",
+  "admin.broadcast.error_too_many": "The album contains more than 10 items.",
+  "admin.broadcast.preview_header": "Broadcast preview — will be sent to {count} user(s):",
+  "admin.broadcast.confirm_prompt": "Publish this broadcast to {count} user(s) now?",
+  "admin.broadcast.preview_failed": "Could not send the preview: {error}",
+  "admin.broadcast.confirm_hint": "Press “Publish now” or “Cancel” on the preview message, or send /cancel.",
+  "admin.broadcast.no_pending": "There is no broadcast awaiting confirmation.",
+  "admin.broadcast.publishing": "Publishing the broadcast to {count} user(s)...",
+  "admin.broadcast.cancelled_alert": "Broadcast cancelled."
 }

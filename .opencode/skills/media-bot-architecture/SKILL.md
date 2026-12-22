@@ -44,7 +44,7 @@ Migration v1 in `src/db/database.mjs`. All timestamps are epoch milliseconds (IN
 | `media_cache` | `cache_key` PK, `items_json`, `caption`, counts, `has_video`, `has_audio`, `expires_at`, `hits` | `items_json` = `[{kind, send_type, file_id, file_unique_id, local_name, size, width, height, duration}]`; `kind` is semantic, `send_type` is Telegram method |
 | `pending_requests` | `id` PK (base64url random 6 bytes), `user_id`, `chat_id`, `url`, `normalized_url`, `platform`, `expires_at`, `used_at` | Consumed once in `queue.enqueue`; reusable as toggle token (1h TTL) |
 | `required_chats` | `chat_id` UNIQUE, `title`, `username`, `invite_link` | Managed from admin panel; bot must be admin to verify |
-| `admin_sessions` | `admin_id` PK, `state`, `data`, `updated_at` | States: `set:<key>`, `chat_add`, `cookie:<platform>`, `broadcast` |
+| `admin_sessions` | `admin_id` PK, `state`, `data`, `updated_at` | States: `set:<key>`, `chat_add`, `cookie:<platform>`, `broadcast`, `broadcast_collect` (album parts collected with 1.3s debounce), `broadcast_confirm` (draft JSON awaiting preview confirmation) |
 | `error_logs` | `created_at`, `user_id`, `job_id`, `platform`, `code`, `type`, `message`, `context` | Pruned to latest 2000 + 30 days |
 | `platform_stats` | `platform` PK + counters | Lifetime per-platform (survives job-row pruning) |
 | `daily_stats` | `day` PK + counters (`new_users`, `jobs_done`, `jobs_failed`, `videos`, `photos`, `audios`, `bytes`, `cache_hits`) | `cached` successes add `cache_hits` and 0 bytes |

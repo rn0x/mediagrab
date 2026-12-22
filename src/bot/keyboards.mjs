@@ -166,6 +166,17 @@ export function blockedKeyboard(lang, users) {
   return { inline_keyboard: rows };
 }
 
+export function broadcastConfirmKeyboard(lang) {
+  return {
+    inline_keyboard: [
+      [
+        btn(t(lang, 'buttons.broadcast_confirm'), 'ad:bconfirm'),
+        btn(t(lang, 'buttons.broadcast_cancel'), 'ad:bcancel'),
+      ],
+    ],
+  };
+}
+
 export function sessionCancelKeyboard(lang) {
   return { inline_keyboard: [[btn(t(lang, 'buttons.cancel'), 'ad:sesscancel')]] };
 }

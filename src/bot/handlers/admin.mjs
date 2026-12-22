@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GrammyError } from 'grammy';
 import { SETTING_SCHEMA, SETTING_KEYS, describeSettingValue, settingLabel } from '../../core/settings.mjs';
-import { setUserBlocked, getUser, listBroadcastRecipients, getUserLanguage } from '../../core/users.mjs';
-import { setSession, clearSession } from '../../core/sessions.mjs';
+import { setUserBlocked, getUser, listBroadcastRecipients, countBroadcastRecipients, getUserLanguage } from '../../core/users.mjs';
+import { setSession, getSession, clearSession } from '../../core/sessions.mjs';
+import { validateBroadcastDraft, sendBroadcastContent } from '../../core/broadcast.mjs';
 import { getQuotaFor, isAdmin, safeAnswer, safeSend, memoryMb } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
 import * as kb from '../keyboards.mjs';
@@ -62,22 +63,21 @@ async function sendPrompt(ctx, deps, text, lang) {
   await safeSend(deps.bot, chatId, text, { reply_markup: kb.sessionCancelKeyboard(lang) });
 }
 
-export async function runBroadcast(bot, deps, adminId, text) {
+export async function runBroadcast(bot, deps, adminId, draft) {
   const recipients = listBroadcastRecipients(deps.db);
   let sent = 0;
   let failed = 0;
   let blocked = 0;
-  const extra = { link_preview_options: { is_disabled: true } };
   for (const userId of recipients) {
     try {
-      await bot.api.sendMessage(userId, text, extra);
+      await sendBroadcastContent(bot.api, userId, draft);
       sent += 1;
     } catch (err) {
       if (err instanceof GrammyError && err.error_code === 429) {
         const wait = Math.min(60, Number(err.parameters?.retry_after) || 3);
         await sleep((wait + 1) * 1000);
         try {
-          await bot.api.sendMessage(userId, text, extra);
+          await sendBroadcastContent(bot.api, userId, draft);
           sent += 1;
         } catch (err2) {
           if (err2 instanceof GrammyError && err2.error_code === 403) {
@@ -94,7 +94,7 @@ export async function runBroadcast(bot, deps, adminId, text) {
         failed += 1;
       }
     }
-    await sleep(40);
+    await sleep(45);
   }
   const adminLang = normalizeLanguage(getUserLanguage(deps.db, adminId, deps.settings)) || defaultLanguage();
   await safeSend(
@@ -102,7 +102,14 @@ export async function runBroadcast(bot, deps, adminId, text) {
     adminId,
     texts.broadcastReportText(adminLang, { total: recipients.length, sent, failed, blocked }),
   );
-  deps.logger.info('broadcast finished', { adminId, total: recipients.length, sent, failed, blocked });
+  deps.logger.info('broadcast finished', {
+    adminId,
+    kind: draft?.kind || 'unknown',
+    total: recipients.length,
+    sent,
+    failed,
+    blocked,
+  });
 }
 
 export async function handleAdminCallback(ctx, deps) {
@@ -370,6 +377,56 @@ export async function handleAdminCallback(ctx, deps) {
         setSession(deps.db, uid, 'broadcast');
         await safeAnswer(ctx);
         await sendPrompt(ctx, deps, t(lang, 'admin.broadcast.prompt'), lang);
+        return;
+      }
+
+      case 'bconfirm': {
+        const session = getSession(deps.db, uid);
+        let draft = null;
+        if (session && session.state === 'broadcast_confirm') {
+          try {
+            draft = JSON.parse(session.data || 'null');
+          } catch {
+            draft = null;
+          }
+        }
+        const valid = draft ? validateBroadcastDraft(draft) : { ok: false };
+        if (!session || session.state !== 'broadcast_confirm' || !draft || !valid.ok) {
+          await safeAnswer(ctx, t(lang, 'admin.broadcast.no_pending'), { show_alert: true });
+          return;
+        }
+        clearSession(deps.db, uid);
+        const count = countBroadcastRecipients(deps.db);
+        await safeAnswer(ctx);
+        if (chatId && ctx.callbackQuery.message?.message_id) {
+          await editMessageSafe(
+            deps.bot,
+            chatId,
+            ctx.callbackQuery.message.message_id,
+            t(lang, 'admin.broadcast.publishing', { count }),
+            { reply_markup: { inline_keyboard: [] } },
+          );
+        }
+        void runBroadcast(deps.bot, deps, uid, draft).catch(async (err) => {
+          deps.logger.error('broadcast failed', { error: err.message });
+          const adminLang = normalizeLanguage(getUserLanguage(deps.db, uid, deps.settings)) || defaultLanguage();
+          await safeSend(deps.bot, uid, t(adminLang, 'admin.broadcast.failed_alert', { error: escapeHtml(err.message) }));
+        });
+        return;
+      }
+
+      case 'bcancel': {
+        clearSession(deps.db, uid);
+        await safeAnswer(ctx, t(lang, 'admin.broadcast.cancelled_alert'));
+        if (chatId && ctx.callbackQuery.message?.message_id) {
+          await editMessageSafe(
+            deps.bot,
+            chatId,
+            ctx.callbackQuery.message.message_id,
+            t(lang, 'admin.broadcast.cancelled_alert'),
+            { reply_markup: { inline_keyboard: [] } },
+          );
+        }
         return;
       }
 

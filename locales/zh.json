@@ -371,7 +371,7 @@
   "admin.blocked.reason_part": " • {reason}",
   "admin.blocked.unblocked_alert": "已解除封禁。",
   "admin.blocked.invalid_id": "无效的 ID。",
-  "admin.broadcast.prompt": "<b>向所有用户广播</b>\n\n请立即发送消息文本（支持 HTML，例如 <code>&lt;b&gt;文本&lt;/b&gt;</code>）。\n将发送给所有未被封禁的用户，并遵守 Telegram 限制。",
+  "admin.broadcast.prompt": "请发送广播内容：\n• 纯文本\n• 带说明文字的图片、视频或文件\n• 最多 10 张图片/视频的相册\n\n系统会先向你发送预览，确认后才会发布。",
   "admin.broadcast.send_text": "请以文本消息发送广播内容，或 /cancel 取消。",
   "admin.broadcast.started": "<b>广播已开始...</b>\n完成后会发送报告。",
   "admin.broadcast.failed_alert": "广播失败：{error}",
@@ -420,5 +420,18 @@
   "admin.cookies.fetch_unavailable": "无法从 Telegram 服务器读取文件，请检查本地 Bot API 服务器配置。",
   "buttons.cookie_upload": "上传 Cookies 文件",
   "buttons.cookie_delete": "删除 Cookies",
-  "admin.cookies.detail_hint": "请选择操作："
+  "admin.cookies.detail_hint": "请选择操作：",
+  "buttons.broadcast_confirm": "立即发布",
+  "buttons.broadcast_cancel": "取消",
+  "admin.broadcast.unsupported": "不支持的内容类型。请发送文本、带说明的图片/视频/文件，或最多 10 个图片/视频的相册。",
+  "admin.broadcast.error_text_long": "文本超过 4096 个字符。",
+  "admin.broadcast.error_caption_long": "说明文字超过 1024 个字符，请缩短后重新发送。",
+  "admin.broadcast.error_too_many": "相册超过 10 个项目。",
+  "admin.broadcast.preview_header": "广播预览 — 将发送给 {count} 位用户：",
+  "admin.broadcast.confirm_prompt": "现在向 {count} 位用户发布此广播吗？",
+  "admin.broadcast.preview_failed": "无法发送预览：{error}",
+  "admin.broadcast.confirm_hint": "请按预览消息上的“立即发布”或“取消”，或发送 /cancel。",
+  "admin.broadcast.no_pending": "没有等待确认的广播。",
+  "admin.broadcast.publishing": "正在向 {count} 位用户发布广播...",
+  "admin.broadcast.cancelled_alert": "广播已取消。"
 }

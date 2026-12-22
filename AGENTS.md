@@ -8,7 +8,7 @@ UI strings live in `locales/*.json` (drop in a new JSON file to add a language â
 
 ```bash
 npm install                 # only dependency: grammy
-npm test                    # node --test "tests/*.test.mjs"  (54 tests incl. i18n parity)
+npm test                    # node --test "tests/*.test.mjs"  (58 tests incl. i18n parity)
 npm run check               # node --check on every .mjs file
 npm run doctor              # environment / tools / DB health report
 npm start                   # run the bot (needs BOT_TOKEN + ADMIN_IDS, or test with SKIP_TOOLS_BOOTSTRAP=true)
@@ -69,7 +69,9 @@ bootstrap/update `gallery-dl` in a venv. Docker: `docker compose up -d --build`.
 | `ad:tools`, `ad:tools:update` | admin | Tool status / background update |
 | `ad:cache`, `ad:cache:clear` | admin | Cache panel / clear |
 | `ad:blocked`, `ad:unblock:<userId>` | admin | Blocked users list / unblock |
-| `ad:broadcast` | admin | Broadcast input session `broadcast` |
+| `ad:broadcast` | admin | Broadcast input session `broadcast` (text / photo / video / document + caption / album) |
+| `ad:bconfirm` | admin | Publish the previewed draft (`broadcast_confirm` session) in a detached `runBroadcast` |
+| `ad:bcancel` | admin | Discard the previewed draft and clear the session |
 | `ad:maint`, `ad:sesscancel`, `ad:noop` | admin | Toggle maintenance, cancel input session, no-op |
 
 Callback data must stay <= 64 bytes. Long ops (tool updates, broadcasts) must run detached after answering the callback;

@@ -1,15 +1,27 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { getSession, clearSession } from '../../core/sessions.mjs';
+import { getSession, setSession, clearSession } from '../../core/sessions.mjs';
 import { SETTING_SCHEMA } from '../../core/settings.mjs';
 import { safeSend } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
+import * as kb from '../keyboards.mjs';
 import { escapeHtml } from '../../util/format.mjs';
-import { t } from '../../i18n/index.mjs';
-import { runBroadcast } from './admin.mjs';
+import { t, normalizeLanguage, defaultLanguage } from '../../i18n/index.mjs';
 import { downloadTelegramFile } from '../telegram-file.mjs';
+import { countBroadcastRecipients, getUserLanguage } from '../../core/users.mjs';
+import {
+  extractBroadcastContent,
+  buildBroadcastDraft,
+  validateBroadcastDraft,
+  sendBroadcastContent,
+} from '../../core/broadcast.mjs';
 
 const MAX_COOKIE_BYTES = 2 * 1024 * 1024;
+const ALBUM_DEBOUNCE_MS = 1300;
+
+function adminLang(deps, uid) {
+  return normalizeLanguage(getUserLanguage(deps.db, uid, deps.settings)) || defaultLanguage();
+}
 
 function validateCookieFile(text) {
   const lines = text.split(/\r?\n/);
@@ -25,7 +37,60 @@ function validateCookieFile(text) {
   return valid;
 }
 
-async function handleAdminInput(ctx, deps, session) {
+/** Sends a preview of the draft to the admin and asks for confirmation. */
+async function sendBroadcastPreview(deps, adminId, chatId, draft, lang) {
+  const count = countBroadcastRecipients(deps.db);
+  try {
+    await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.preview_header', { count }));
+    await sendBroadcastContent(deps.bot.api, chatId, draft, { silent: true });
+  } catch (err) {
+    deps.logger.warn('broadcast preview failed', { error: err.message });
+    setSession(deps.db, adminId, 'broadcast');
+    await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.preview_failed', { error: escapeHtml(err.message) }));
+    return;
+  }
+  setSession(deps.db, adminId, 'broadcast_confirm', draft);
+  await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.confirm_prompt', { count }), {
+    reply_markup: kb.broadcastConfirmKeyboard(lang),
+  });
+}
+
+/** Finalizes an album collected across multiple updates and sends its preview. */
+async function finalizeCollectedBroadcast(deps, adminId, chatId) {
+  const session = getSession(deps.db, adminId);
+  if (!session || session.state !== 'broadcast_collect') return;
+  let data = {};
+  try {
+    data = JSON.parse(session.data || '{}');
+  } catch {
+    data = {};
+  }
+  const lang = adminLang(deps, adminId);
+  const items = Array.isArray(data.items)
+    ? data.items.filter((it) => it && it.file_id && ['photo', 'video'].includes(it.type))
+    : [];
+  if (items.length === 0) {
+    setSession(deps.db, adminId, 'broadcast');
+    await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.unsupported'));
+    return;
+  }
+  const draft = buildBroadcastDraft({
+    type: items[0].type,
+    items,
+    text: data.text || '',
+    entities: data.entities || [],
+  });
+  const valid = validateBroadcastDraft(draft);
+  if (!valid.ok) {
+    setSession(deps.db, adminId, 'broadcast');
+    await safeSend(deps.bot, chatId, t(lang, valid.errorKey));
+    return;
+  }
+  clearSession(deps.db, adminId);
+  await sendBroadcastPreview(deps, adminId, chatId, draft, lang);
+}
+
+async function handleAdminInput(ctx, deps, session, helpers) {
   const uid = ctx.from.id;
   const lang = ctx.lang;
   const msg = ctx.message;
@@ -184,17 +249,73 @@ async function handleAdminInput(ctx, deps, session) {
   }
 
   if (state === 'broadcast') {
-    if (typeof msg.text !== 'string' || !msg.text.trim()) {
-      await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.send_text'));
+    const content = extractBroadcastContent(msg);
+    if (content.type === 'unsupported') {
+      await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.unsupported'));
+      return;
+    }
+    const isAlbumPart = Boolean(msg.media_group_id) && (content.type === 'photo' || content.type === 'video');
+    if (isAlbumPart) {
+      setSession(deps.db, uid, 'broadcast_collect', {
+        media_group_id: msg.media_group_id,
+        items: [content.item],
+        text: content.text || '',
+        entities: content.entities || [],
+      });
+      helpers.scheduleFinalize(uid, chatId);
+      return;
+    }
+    const draft = buildBroadcastDraft({
+      type: content.type,
+      items: content.item ? [content.item] : [],
+      text: content.text || '',
+      entities: content.entities || [],
+    });
+    const valid = validateBroadcastDraft(draft);
+    if (!valid.ok) {
+      await safeSend(deps.bot, chatId, t(lang, valid.errorKey));
       return;
     }
     clearSession(deps.db, uid);
-    const broadcastText = msg.text;
-    await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.started'));
-    void runBroadcast(deps.bot, deps, uid, broadcastText).catch(async (err) => {
-      deps.logger.error('broadcast failed', { error: err.message });
-      await safeSend(deps.bot, uid, t(lang, 'admin.broadcast.failed_alert', { error: escapeHtml(err.message) }));
-    });
+    await sendBroadcastPreview(deps, uid, chatId, draft, lang);
+    return;
+  }
+
+  if (state === 'broadcast_collect') {
+    let data = {};
+    try {
+      data = JSON.parse(session.data || '{}');
+    } catch {
+      data = {};
+    }
+    const content = extractBroadcastContent(msg);
+    const sameAlbum =
+      Boolean(msg.media_group_id) &&
+      msg.media_group_id === data.media_group_id &&
+      content.item &&
+      (content.type === 'photo' || content.type === 'video');
+    if (sameAlbum) {
+      const items = Array.isArray(data.items) ? [...data.items] : [];
+      if (items.length < 10) items.push(content.item);
+      const text = content.text ? content.text : data.text || '';
+      const entities = content.text ? content.entities || [] : data.entities || [];
+      setSession(deps.db, uid, 'broadcast_collect', {
+        media_group_id: data.media_group_id,
+        items,
+        text,
+        entities,
+      });
+      helpers.scheduleFinalize(uid, chatId);
+      return;
+    }
+    helpers.cancelTimer(uid);
+    await finalizeCollectedBroadcast(deps, uid, chatId);
+    await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.confirm_hint'));
+    return;
+  }
+
+  if (state === 'broadcast_confirm') {
+    await safeSend(deps.bot, chatId, t(lang, 'admin.broadcast.confirm_hint'));
     return;
   }
 
@@ -203,6 +324,26 @@ async function handleAdminInput(ctx, deps, session) {
 }
 
 export function createAdminSessionMiddleware(deps) {
+  const collectTimers = new Map();
+  const cancelTimer = (uid) => {
+    const timer = collectTimers.get(uid);
+    if (timer) {
+      clearTimeout(timer);
+      collectTimers.delete(uid);
+    }
+  };
+  const scheduleFinalize = (uid, chatId) => {
+    cancelTimer(uid);
+    const timer = setTimeout(() => {
+      collectTimers.delete(uid);
+      finalizeCollectedBroadcast(deps, uid, chatId).catch((err) => {
+        deps.logger.warn('broadcast finalize failed', { error: err.message });
+      });
+    }, ALBUM_DEBOUNCE_MS);
+    timer.unref?.();
+    collectTimers.set(uid, timer);
+  };
+
   return async function adminSessionMiddleware(ctx, next) {
     const msg = ctx.message;
     const uid = ctx.from?.id;
@@ -211,9 +352,10 @@ export function createAdminSessionMiddleware(deps) {
     const session = getSession(deps.db, uid);
     if (!session) return next();
     try {
-      await handleAdminInput(ctx, deps, session);
+      await handleAdminInput(ctx, deps, session, { scheduleFinalize, cancelTimer });
     } catch (err) {
       deps.logger.warn('admin input handling failed', { error: err.message });
+      cancelTimer(uid);
       clearSession(deps.db, uid);
       await safeSend(deps.bot, msg.chat.id, t(ctx.lang, 'admin.session.input_failed', { error: escapeHtml(err.message) }));
     }

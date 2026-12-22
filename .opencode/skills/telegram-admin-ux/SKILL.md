@@ -67,7 +67,9 @@ Quota UX:
 | `ad:tools:update` | Answer immediately; detached `tools.checkForUpdates({manual:true, ffmpeg:true})`; send `toolsUpdateReportText` |
 | `ad:cache` / `ad:cache:clear` | Cache stats / `cache.clearAll()` + re-render |
 | `ad:blocked` / `ad:unblock:<userId>` | List blocked (latest 20) / unblock + limiter.unblock + re-render |
-| `ad:broadcast` | Session `broadcast` + prompt; runs `runBroadcast` detached (~25 msg/s, 429 handling, 403 → mark blocked, final report) |
+| `ad:broadcast` | Session `broadcast` + prompt; accepts text, photo, video, document with caption, or a photo/video album (2–10 items, collected via `broadcast_collect` + debounce) → sends preview + `broadcast_confirm` prompt |
+| `ad:bconfirm` | Reads draft from `broadcast_confirm` session, validates, clears session, edits prompt to "publishing...", runs `runBroadcast` detached using stored file_ids/entities (~22 msg/s, 429 retry, 403 → mark blocked, final report) |
+| `ad:bcancel` | Clears session, edits prompt to cancelled |
 | `ad:errors` | Latest 15 `error_logs` rows |
 | `ad:maint` | Toggle `maintenanceMode` + re-render home |
 | `ad:sesscancel` | Clear session, edit prompt to cancelled |
@@ -84,7 +86,9 @@ Note: `handleAdminCallback` normalizes action `cookie` → `cookies` because cal
 | `set:<key>` | text | `settings.set(key, text)` → `{ok,error}`; on success reply with label + formatted value; clear session |
 | `chat_add` | text `@username` or numeric id | `getChat` → require bot status `administrator`/`creator` → invite link = public username URL or `createChatInviteLink` (must succeed) → upsert `required_chats` → `subscriptions.invalidate()` |
 | `cookie:<platform>` | Document ≤2MB | `getFile` → fetch via `apiRoot or api.telegram.org` `/file/bot<token>/<path>` → validate Netscape lines (7 tab columns, allow `#HttpOnly_`) → write `data/cookies/<platform>.txt` mode 0600 |
-| `broadcast` | text (HTML allowed) | Clear session, send "بدأت الإذاعة...", detached `runBroadcast` |
+| `broadcast` | text / photo / video / document + caption / media group (photos+videos) | Builds draft (`src/core/broadcast.mjs`); validates ≤4096 text, ≤1024 caption, album ≤10; sends preview to admin, then state `broadcast_confirm` (no auto-publish) |
+| `broadcast_collect` | album parts (same `media_group_id`) | Appends items, updates caption/entities from first captioned part, resets 1.3s debounce; finalize → preview → `broadcast_confirm` |
+| `broadcast_confirm` | — | Any non-command message replies `admin.broadcast.confirm_hint`; only `ad:bconfirm` / `ad:bcancel` or `/cancel` resolve it |
 | unknown | — | Clear session + hint to `/admin` |
 
 ## Texts & formatting conventions (`texts.mjs`)

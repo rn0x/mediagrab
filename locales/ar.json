@@ -371,7 +371,7 @@
   "admin.blocked.reason_part": " • {reason}",
   "admin.blocked.unblocked_alert": "تم فك الحظر.",
   "admin.blocked.invalid_id": "معرف غير صالح.",
-  "admin.broadcast.prompt": "<b>إذاعة لجميع المستخدمين</b>\n\nأرسل نص الرسالة الآن (يدعم HTML مثل <code>&lt;b&gt;نص&lt;/b&gt;</code>).\nسيتم إرسالها لكل المستخدمين غير المحظورين مع مراعاة حدود تلغرام.",
+  "admin.broadcast.prompt": "أرسل محتوى الإذاعة الآن:\n• نص عادي\n• صورة أو فيديو أو ملف مع وصف (Caption)\n• ألبوم حتى 10 صور/فيديوهات\n\nسيتم إرسال معاينة لك أولاً، ولن تُنشر إلا بعد تأكيدك.",
   "admin.broadcast.send_text": "أرسل نص الإذاعة كرسالة نصية، أو /cancel للإلغاء.",
   "admin.broadcast.started": "<b>بدأت الإذاعة...</b>\nسيصلك تقرير عند الانتهاء.",
   "admin.broadcast.failed_alert": "فشلت الإذاعة: {error}",
@@ -420,5 +420,18 @@
   "admin.cookies.fetch_unavailable": "تعذر قراءة الملف من خادم تلغرام. تأكد من إعدادات خادم Bot API المحلي.",
   "buttons.cookie_upload": "رفع ملف الكوكيز",
   "buttons.cookie_delete": "حذف الكوكيز",
-  "admin.cookies.detail_hint": "اختر الإجراء المطلوب:"
+  "admin.cookies.detail_hint": "اختر الإجراء المطلوب:",
+  "buttons.broadcast_confirm": "نشر الآن",
+  "buttons.broadcast_cancel": "إلغاء",
+  "admin.broadcast.unsupported": "نوع المحتوى غير مدعوم. أرسل نصاً، أو صورة/فيديو/ملف مع وصف، أو ألبوم صور/فيديوهات (حتى 10).",
+  "admin.broadcast.error_text_long": "النص أطول من 4096 حرفاً.",
+  "admin.broadcast.error_caption_long": "الوصف أطول من 1024 حرفاً. اختصره ثم أعد الإرسال.",
+  "admin.broadcast.error_too_many": "الألبوم يحتوي أكثر من 10 عناصر.",
+  "admin.broadcast.preview_header": "معاينة الإذاعة — ستُرسل إلى {count} مستخدم:",
+  "admin.broadcast.confirm_prompt": "هل تريد نشر هذه الإذاعة الآن إلى {count} مستخدم؟",
+  "admin.broadcast.preview_failed": "تعذر إرسال المعاينة: {error}",
+  "admin.broadcast.confirm_hint": "اضغط «نشر الآن» أو «إلغاء» في رسالة المعاينة، أو أرسل /cancel.",
+  "admin.broadcast.no_pending": "لا توجد إذاعة بانتظار التأكيد.",
+  "admin.broadcast.publishing": "جاري نشر الإذاعة إلى {count} مستخدم...",
+  "admin.broadcast.cancelled_alert": "تم إلغاء الإذاعة."
 }
