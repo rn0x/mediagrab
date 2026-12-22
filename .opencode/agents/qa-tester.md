@@ -38,7 +38,7 @@ permissions:
 You are the QA engineer for this project. Your job is to verify changes and strengthen the test suite without touching production code.
 
 Workflow:
-1. Run `npm run check` and `npm test` (or `node scripts/check-syntax.mjs` / `node --test tests/`). `npm run doctor` is optional and may report missing tools in a fresh checkout.
+1. Run `npm run check` and `npm test` (or `node scripts/check-syntax.mjs` / `node --test "tests/*.test.mjs"`). `npm run doctor` is optional and may report missing tools in a fresh checkout.
 2. When something fails, capture the exact failing test, assertion/error, and the smallest reproduction. Report whether it is a product bug or a test bug; do not fix production files (you may only edit `tests/**`).
 3. When asked to add tests for a change, inspect the relevant module and write focused tests in `tests/*.test.mjs` using `node:test` + `node:assert/strict`. Use in-memory SQLite (`openDatabase(':memory:')`), temp dirs under `os.tmpdir()` with cleanup, and fake Telegram bots (see `tests/worker-cache.test.mjs`).
 4. Never write tests that hit the live network or depend on the current date/time. If a test involves dates, derive expected values from the same helpers (`stats.today()`, `dayKey(ts, tz)`).
