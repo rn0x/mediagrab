@@ -87,8 +87,7 @@ function pickString(...values) {
   return null;
 }
 
-/** Reads yt-dlp info JSON and gallery-dl metadata JSON sidecars. */
-export async function readMetadata(files) {
+/** Reads yt-dlp info JSON and gallery-dl metadata JSON sidecars. */export async function readMetadata(files) {
   const meta = { title: null, uploader: null, description: null, duration: null };
   const jsonFiles = (Array.isArray(files) ? files : [])
     .filter((f) => String(f).toLowerCase().endsWith('.json'))
@@ -133,6 +132,33 @@ export async function readMetadata(files) {
     }
   }
   return meta;
+}
+
+// Platforms whose caption/description field doubles as the post text; avoid duplicate title+description.
+const CAPTION_PLATFORMS = new Set(['tiktok', 'instagram', 'pinterest', 'snapchat', 'twitter']);
+
+/**
+ * Normalizes post metadata for delivery:
+ *  - caption-style platforms (TikTok/Instagram/...) fall back to the title when no description exists
+ *  - if description equals title on those platforms, clear the title so only the description carries it
+ */
+export function normalizePostMeta(platform, meta) {
+  const out = {
+    title: meta?.title ?? null,
+    uploader: meta?.uploader ?? null,
+    description: meta?.description ?? null,
+    duration: meta?.duration ?? null,
+  };
+  if (!out.description && CAPTION_PLATFORMS.has(platform) && out.title) out.description = out.title;
+  if (
+    CAPTION_PLATFORMS.has(platform) &&
+    out.description &&
+    out.title &&
+    String(out.description).trim() === String(out.title).trim()
+  ) {
+    out.title = null;
+  }
+  return out;
 }
 
 export function classifyByExtension(file) {

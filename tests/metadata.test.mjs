@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fsp from 'node:fs/promises';
-import { readMetadata, buildDescriptionMessage } from '../src/download/deliver.mjs';
+import { readMetadata, buildDescriptionMessage, normalizePostMeta } from '../src/download/deliver.mjs';
 import { parseTikTokPostUrl, tiktokVideoVariantUrl } from '../src/download/tiktok.mjs';
 import { openDatabase } from '../src/db/database.mjs';
 import { MediaCache } from '../src/core/cache.mjs';
@@ -159,6 +159,29 @@ test('MediaCache stores description + meta_json and findVideoEntry locates fresh
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true });
   }
+});
+
+test('normalizePostMeta handles caption-style platforms and keeps description sendable', () => {
+  // TikTok/Instagram: caption doubles as title → title cleared, description kept and message generated.
+  const tt = normalizePostMeta('tiktok', { title: 'نص الفيديو', description: 'نص الفيديو', uploader: 'u' });
+  assert.equal(tt.title, null);
+  assert.equal(tt.description, 'نص الفيديو');
+  assert.equal(tt.uploader, 'u');
+  assert.ok(buildDescriptionMessage('ar', tt.description, tt.title).includes('نص الفيديو'));
+
+  // Missing description on caption platform falls back to the title.
+  const ig = normalizePostMeta('instagram', { title: 'IG caption', description: null });
+  assert.equal(ig.description, 'IG caption');
+  assert.equal(ig.title, null);
+
+  // YouTube keeps its title and sends a different description separately.
+  const yt = normalizePostMeta('youtube', { title: 'Video title', description: 'Full description' });
+  assert.equal(yt.title, 'Video title');
+  assert.equal(yt.description, 'Full description');
+  assert.ok(buildDescriptionMessage('en', yt.description, yt.title).includes('Full description'));
+
+  // Unknown/missing metadata is safe.
+  assert.deepEqual(normalizePostMeta('generic', null), { title: null, uploader: null, description: null, duration: null });
 });
 
 test('TikTok URL parsing helpers', () => {

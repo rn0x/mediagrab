@@ -11,6 +11,7 @@ import {
   prepareMedia,
   buildCaption,
   buildDescriptionMessage,
+  normalizePostMeta,
   sendDescriptionMessage,
   sendPrepared,
   sendCached,
@@ -29,8 +30,6 @@ import { logger as rootLogger } from '../logger.mjs';
 import { t, normalizeLanguage, defaultLanguage } from '../i18n/index.mjs';
 
 const JOB_TIMEOUT_MS = 15 * 60_000;
-// Platforms whose caption/description field doubles as the post text; avoid duplicate title+description.
-const CAPTION_PLATFORMS = new Set(['tiktok', 'instagram', 'pinterest', 'snapchat', 'twitter']);
 
 export function countKinds(items) {
   const counts = { videos: 0, photos: 0, audios: 0 };
@@ -309,19 +308,7 @@ export class WorkerService {
         });
         meta = await readMetadata(downloadResult.metaFiles || []);
       }
-      meta = meta || { title: null, uploader: null, description: null, duration: null };
-      // Caption-style platforms: the post text is both title and description in some extractors.
-      if (!meta.description && CAPTION_PLATFORMS.has(job.platform) && meta.title) {
-        meta.description = meta.title;
-      }
-      if (
-        CAPTION_PLATFORMS.has(job.platform) &&
-        meta.description &&
-        meta.title &&
-        String(meta.description).trim() === String(meta.title).trim()
-      ) {
-        meta.title = null;
-      }
+      meta = normalizePostMeta(job.platform, meta);
       const descriptionText = buildDescriptionMessage(lang, meta.description, meta.title);
 
       // 3) Move media files to the persistent cache dir

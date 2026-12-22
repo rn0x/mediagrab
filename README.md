@@ -99,7 +99,7 @@ npm start
 أوامر مساعدة:
 
 ```bash
-npm test           # 63 اختبار وحدة (node:test) تشمل تطابق الترجمات والوسوم الوصفية
+npm test           # 64 اختبار وحدة (node:test) تشمل تطابق الترجمات والوسوم الوصفية
 npm run check      # فحص صياغة جميع ملفات .mjs
 npm run doctor     # فحص البيئة والأدوات وقاعدة البيانات
 ```
@@ -281,7 +281,7 @@ src/
     handlers/               user (يتضمن /language)، link، callbacks، admin، admin-session
 locales/                    ملفات الترجمة: ar.json, en.json, ru.json, zh.json (+ أي لغة جديدة)
 scripts/                    doctor.mjs, healthcheck.mjs, check-syntax.mjs, tiktok_post.py (مستخرج صور تيك توك)
-tests/                      63 اختباراً (node:test) منها اختبارات i18n والترجمات والإذاعة والوسوم الوصفية ورفع الملفات المحلي
+tests/                      64 اختباراً (node:test) منها اختبارات i18n والترجمات والإذاعة والوسوم الوصفية ورفع الملفات المحلي
 docs/COOKIES.md             دليل الكوكيز لكل منصة
 .opencode/skills/           مهارات المشروع (architecture, extractors, admin UX, docker ops, i18n)
 .opencode/agents/           وكلاء المشروع (reviewer, qa-tester, extractor-debugger, ops-engineer)
