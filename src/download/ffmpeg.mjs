@@ -1,4 +1,5 @@
 import path from 'node:path';
+import fsp from 'node:fs/promises';
 import { runProcess } from './runner.mjs';
 import { fileSize, ensureDir } from '../util/fs.mjs';
 import { AppError } from '../core/errors.mjs';
@@ -69,6 +70,7 @@ export async function extractAudioFiles({ inputs, outDir, format = 'mp3', bitrat
   const codec = CODECS[format] || CODECS.mp3;
   await ensureDir(outDir);
   const outputs = [];
+  let lastStderr = '';
   let index = 0;
   for (const input of inputs) {
     index += 1;
@@ -99,10 +101,16 @@ export async function extractAudioFiles({ inputs, outDir, format = 'mp3', bitrat
       if ((await fileSize(output)) > 0) outputs.push(output);
     } else if (result.aborted) {
       throw new AppError('INTERNAL', { raw: result.stderrTail, engine: 'ffmpeg' });
+    } else {
+      lastStderr = result.stderrTail || '';
+      await fsp.rm(output, { force: true }).catch(() => {});
     }
   }
   if (outputs.length === 0) {
-    throw new AppError('EXTRACTOR_ERROR', { raw: 'ffmpeg audio extraction produced no files', engine: 'ffmpeg' });
+    if (/does not contain any stream|matches no streams|no audio|output file .* does not contain/i.test(lastStderr)) {
+      throw new AppError('NO_AUDIO', { raw: lastStderr, engine: 'ffmpeg' });
+    }
+    throw new AppError('EXTRACTOR_ERROR', { raw: lastStderr || 'ffmpeg audio extraction produced no files', engine: 'ffmpeg' });
   }
   return outputs;
 }

@@ -57,22 +57,55 @@ export function startText(lang, { firstName = '', quota, requiredChats = [], cac
   return lines.join('\n');
 }
 
-export function linkCardText(lang, { platformName: pName, url, quota }) {
+export function linkCardText(lang, { platformName: pName, url, quota, probe = null }) {
   const noQuotaLine =
     quota.remaining > 0
       ? quotaLine(lang, quota)
       : quota.membership?.chats?.length > 0 && !quota.subscribed
         ? t(lang, 'link.exhausted_hint')
         : t(lang, 'quota.exhausted_short', { used: quota.used, limit: quota.limit });
-  return [
+  const lines = [
     t(lang, 'link.recognized_title'),
     t(lang, 'link.platform_line', { platform: escapeHtml(pName) }),
     escapeHtml(truncate(url, 140)),
+  ];
+  const kindLabel = probeKindLabel(lang, probe);
+  if (kindLabel) {
+    lines.push(t(lang, 'link.content_type', { kind: kindLabel }));
+    if (probe.hasAudio === true) {
+      lines.push(t(lang, 'link.audio_status', { status: t(lang, 'link.audio_yes') }));
+    } else if (probe.hasAudio === false) {
+      lines.push(t(lang, 'link.audio_status', { status: t(lang, 'link.audio_no') }));
+    }
+  }
+  lines.push(
     '',
     noQuotaLine,
     '',
     quota.remaining > 0 ? t(lang, 'link.choose') : t(lang, 'link.exhausted_hint'),
-  ].join('\n');
+  );
+  return lines.join('\n');
+}
+
+/** Localized media-type label from a probe result; null when unknown. */
+export function probeKindLabel(lang, probe) {
+  if (!probe || probe.ok === false || !probe.kind || probe.kind === 'unknown') return null;
+  switch (probe.kind) {
+    case 'photo':
+      return Number(probe.photoCount) > 1
+        ? t(lang, 'link.kind_photos', { count: probe.photoCount })
+        : t(lang, 'link.kind_photo');
+    case 'video':
+      return Number(probe.videoCount) > 1
+        ? t(lang, 'link.kind_videos', { count: probe.videoCount })
+        : t(lang, 'link.kind_video');
+    case 'mixed':
+      return t(lang, 'link.kind_mixed', { count: Math.max(1, Number(probe.itemCount) || Number(probe.photoCount) + Number(probe.videoCount) || 1) });
+    case 'audio':
+      return t(lang, 'link.kind_audio');
+    default:
+      return null;
+  }
 }
 
 export function exhaustedPlainText(lang, { quota }) {

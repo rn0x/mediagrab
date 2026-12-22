@@ -48,12 +48,38 @@ export function languageKeyboard(lang) {
   return { inline_keyboard: rows };
 }
 
-export function linkCardKeyboard(lang, requestId) {
+export function linkCardKeyboard(lang, requestId, probe = null) {
+  const kind = probe?.ok ? probe.kind : 'unknown';
+  const hasAudio = probe?.hasAudio;
+  const actions = [];
+  if (kind === 'audio') {
+    actions.push(btn(t(lang, 'buttons.download_audio'), `go:${requestId}:audio`));
+  } else {
+    let labelKey = 'buttons.video';
+    let vars;
+    if (kind === 'photo') {
+      if (Number(probe?.photoCount) > 1) {
+        labelKey = 'buttons.download_photos';
+        vars = { count: probe.photoCount };
+      } else {
+        labelKey = 'buttons.download_photo';
+      }
+    } else if (kind === 'video') {
+      if (Number(probe?.videoCount) > 1) {
+        labelKey = 'buttons.download_videos';
+        vars = { count: probe.videoCount };
+      } else {
+        labelKey = 'buttons.download_video';
+      }
+    } else if (kind === 'mixed') {
+      labelKey = 'buttons.download_mixed';
+      vars = { count: Math.max(1, Number(probe?.itemCount) || 1) };
+    }
+    actions.push(btn(t(lang, labelKey, vars), `go:${requestId}:video`));
+    if (hasAudio !== false) actions.push(btn(t(lang, 'buttons.download_audio'), `go:${requestId}:audio`));
+  }
   return {
-    inline_keyboard: [
-      [btn(t(lang, 'buttons.video'), `go:${requestId}:video`), btn(t(lang, 'buttons.audio'), `go:${requestId}:audio`)],
-      [btn(t(lang, 'buttons.cancel'), `no:${requestId}`)],
-    ],
+    inline_keyboard: [actions, [btn(t(lang, 'buttons.cancel'), `no:${requestId}`)]],
   };
 }
 

@@ -1,5 +1,5 @@
 import { PLATFORMS, buildCacheKey } from '../../core/platforms.mjs';
-import { getPendingRequest } from '../../core/requests.mjs';
+import { getPendingRequest, requestSupportsMode } from '../../core/requests.mjs';
 import { incrementUserRequests } from '../../core/users.mjs';
 import { getQuotaFor, isAdmin, safeAnswer, safeSend } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
@@ -34,6 +34,10 @@ async function handleGo(ctx, deps, reqId, mode) {
   }
   if (req.expires_at <= Date.now()) {
     await safeAnswer(ctx, t(lang, 'quota.request_expired'), { show_alert: true });
+    return;
+  }
+  if (mode === 'audio' && !requestSupportsMode(req, 'audio')) {
+    await safeAnswer(ctx, t(lang, 'link.audio_not_available_alert'), { show_alert: true });
     return;
   }
 

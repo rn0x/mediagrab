@@ -1,6 +1,8 @@
 import { extractUrls, resolveShareUrl, analyzeLink } from '../../core/platforms.mjs';
 import { createPendingRequest } from '../../core/requests.mjs';
 import { getQuotaInfo } from '../../core/quota.mjs';
+import { probeContent } from '../../download/probe.mjs';
+import { editMessageSafe } from '../../download/deliver.mjs';
 import { getQuotaFor, isAdmin, safeReply, safeSend } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
 import * as kb from '../keyboards.mjs';
@@ -81,7 +83,8 @@ export function registerLinkHandler(bot, deps) {
 
     const analysis = analyzeLink(resolved, lang);
     if (!analysis.ok) {
-      await safeReply(ctx, escapeHtml(t(lang, `errors.${analysis.code}`)));
+      const hint = analysis.hint ? `\n\n${analysis.hint}` : '';
+      await safeReply(ctx, `${escapeHtml(t(lang, `errors.${analysis.code}`))}${hint}`);
       return;
     }
 
@@ -98,12 +101,26 @@ export function registerLinkHandler(bot, deps) {
       };
     }
 
+    // Show a lightweight placeholder while we detect the post type and whether it has audio.
+    const placeholder = await safeSend(deps.bot, ctx.chat.id, t(lang, 'link.analyzing'));
+    const probe = await probeContent({
+      url: analysis.canonicalUrl,
+      platform: analysis.platform,
+      tools: deps.tools,
+      config: deps.config,
+      settings,
+      logger: deps.logger,
+    });
+
     const requestId = createPendingRequest(deps.db, {
       userId: uid,
       chatId: ctx.chat.id,
       url: analysis.canonicalUrl,
       normalizedUrl: analysis.canonicalUrl,
       platform: analysis.platform,
+      mediaKind: probe.kind === 'unknown' ? null : probe.kind,
+      hasAudio: probe.hasAudio,
+      itemCount: probe.itemCount,
       ttlMs: 15 * 60_000,
     });
 
@@ -111,10 +128,16 @@ export function registerLinkHandler(bot, deps) {
       platformName: analysis.platformName,
       url: analysis.canonicalUrl,
       quota,
+      probe,
     });
-    const sent = await safeSend(deps.bot, ctx.chat.id, textOut, {
-      reply_markup: kb.linkCardKeyboard(lang, requestId),
-    });
-    if (!sent) deps.logger.warn('failed to send link card', { userId: uid });
+    const keyboard = kb.linkCardKeyboard(lang, requestId, probe);
+    let sent = false;
+    if (placeholder?.message_id) {
+      sent = await editMessageSafe(deps.bot, ctx.chat.id, placeholder.message_id, textOut, { reply_markup: keyboard });
+    }
+    if (!sent) {
+      const card = await safeSend(deps.bot, ctx.chat.id, textOut, { reply_markup: keyboard });
+      if (!card) deps.logger.warn('failed to send link card', { userId: uid });
+    }
   });
 }

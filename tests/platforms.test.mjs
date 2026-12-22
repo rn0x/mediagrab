@@ -8,6 +8,7 @@ import {
   getDownloadPlan,
   buildCacheKey,
   isPrivateHost,
+  needsResolution,
 } from '../src/core/platforms.mjs';
 
 test('extractUrls finds http(s) links, bare domains, strips trailing punctuation and dedupes', () => {
@@ -170,11 +171,40 @@ test('Pinterest and Snapchat routing', () => {
 
   const spotlight = analyzeLink('https://www.snapchat.com/spotlight/W7_abc?share_id=1');
   assert.equal(spotlight.ok, true);
-  assert.deepEqual(getDownloadPlan('snapchat', spotlight.canonicalUrl, 'video').map((p) => p.engine), ['yt-dlp', 'gallery-dl']);
+  assert.deepEqual(getDownloadPlan('snapchat', spotlight.canonicalUrl, 'video').map((p) => p.engine), ['snapchat-web', 'gallery-dl']);
   const story = analyzeLink('https://www.snapchat.com/t/abc123');
   assert.equal(story.ok, true);
-  assert.deepEqual(getDownloadPlan('snapchat', story.canonicalUrl, 'video').map((p) => p.engine), ['gallery-dl', 'yt-dlp']);
+  assert.deepEqual(getDownloadPlan('snapchat', story.canonicalUrl, 'video').map((p) => p.engine), ['snapchat-web', 'gallery-dl']);
   assert.equal(analyzeLink('https://www.snapchat.com/@someone').code, 'PROFILE_LINK');
+  assert.equal(analyzeLink('https://www.snapchat.com/add/someone').code, 'PROFILE_LINK');
+  // Creator-scoped Snapchat content links are posts, not profiles.
+  const creatorSpotlight = analyzeLink('https://www.snapchat.com/@nasa/spotlight/W7_abc');
+  assert.equal(creatorSpotlight.ok, true);
+  assert.equal(creatorSpotlight.platform, 'snapchat');
+  assert.deepEqual(getDownloadPlan('snapchat', creatorSpotlight.canonicalUrl, 'video').map((p) => p.engine), ['snapchat-web', 'gallery-dl']);
+  const highlight = analyzeLink('https://www.snapchat.com/@nasa/highlight/7479819b-d2de-44ff-a394-8db45a27c8d6');
+  assert.equal(highlight.ok, true);
+  assert.equal(highlight.canonicalUrl, 'https://www.snapchat.com/@nasa/highlight/7479819b-d2de-44ff-a394-8db45a27c8d6');
+  const stories = analyzeLink('https://www.snapchat.com/@nasa/stories');
+  assert.equal(stories.ok, true);
+  const snap = analyzeLink('https://www.snapchat.com/@nasa/dd37dcbc-afe9-49a0-9c62-147b61996089');
+  assert.equal(snap.ok, true);
+  // Snapchat short/shared link hosts are kept for resolution and link resolution knows them.
+  const storyShort = analyzeLink('https://story.snapchat.com/s/nasa/dd37dcbc-afe9-49a0-9c62-147b61996089');
+  assert.equal(storyShort.ok, true);
+  assert.equal(storyShort.canonicalUrl, 'https://story.snapchat.com/s/nasa/dd37dcbc-afe9-49a0-9c62-147b61996089');
+  assert.equal(needsResolution('https://t.snapchat.com/abc123'), true);
+  assert.equal(needsResolution('https://story.snapchat.com/s/nasa/abc'), true);
+  assert.equal(needsResolution('https://www.snapchat.com/t/abc123'), true);
+  assert.equal(needsResolution('https://www.snapchat.com/spotlight/W7_abc'), false);
+  const tShort = analyzeLink('https://t.snapchat.com/abc123');
+  assert.equal(tShort.ok, true);
+  assert.equal(tShort.canonicalUrl, 'https://t.snapchat.com/abc123');
+  // Snapchat audio plans download the media via snapchat-web and convert audio with ffmpeg.
+  assert.deepEqual(getDownloadPlan('snapchat', spotlight.canonicalUrl, 'audio'), [
+    { engine: 'snapchat-web', audioFromVideo: true },
+    { engine: 'gallery-dl', extractAudio: true },
+  ]);
 });
 
 test('Invalid and unsafe URLs are rejected', () => {

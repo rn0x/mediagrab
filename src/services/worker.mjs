@@ -55,6 +55,28 @@ export function deriveMediaType(items) {
   return 'mixed';
 }
 
+/**
+ * Whether prepared items contain downloadable audio.
+ * true/false when known, null when video items exist but probing couldn't confirm audio.
+ */
+export function audioAvailability(items, counts = countKinds(items || [])) {
+  if (counts.audios > 0) return true;
+  let sawVideo = false;
+  let known = false;
+  let anyAudio = false;
+  for (const item of items || []) {
+    if (item?.kind !== 'video') continue;
+    sawVideo = true;
+    if (item.audioCodec !== undefined) {
+      known = true;
+      if (item.audioCodec) anyAudio = true;
+    }
+  }
+  if (!sawVideo) return false;
+  if (known) return anyAudio;
+  return null;
+}
+
 export class WorkerService {
   constructor({ db, bot, queue, cache, tools, settings, stats, config, notifier, logger = rootLogger }) {
     this.db = db;
@@ -167,10 +189,10 @@ export class WorkerService {
     return [t(lang, 'job.preparing_title'), `${escapeHtml(info.name)} • ${modeText}`, this._jobLine(lang, job.id)].join('\n');
   }
 
-  _toggleKeyboard(job, { hasVideo, mode, lang }) {
+  _toggleKeyboard(job, { hasVideo, hasAudio = null, mode, lang }) {
     let targetMode = null;
     let label = null;
-    if (mode === 'video' && hasVideo) {
+    if (mode === 'video' && hasVideo && hasAudio !== false) {
       targetMode = 'audio';
       label = t(lang, 'buttons.toggle_audio');
     } else if (mode === 'audio') {
@@ -184,6 +206,9 @@ export class WorkerService {
       url: job.url,
       normalizedUrl: job.normalized_url,
       platform: job.platform,
+      mediaKind: 'video',
+      hasAudio: hasAudio === true ? true : hasAudio === false ? false : null,
+      itemCount: 1,
       ttlMs: 60 * 60_000,
     });
     return {
@@ -342,7 +367,8 @@ export class WorkerService {
 
       // 5) Deliver
       const hasVideo = counts.videos > 0;
-      const keyboard = this._toggleKeyboard(job, { hasVideo, mode: job.mode, lang });
+      const hasAudio = audioAvailability(itemsToSend, counts);
+      const keyboard = this._toggleKeyboard(job, { hasVideo, hasAudio, mode: job.mode, lang });
       const summary = t(lang, 'common.files_summary', { count: itemsToSend.length, size: formatBytes(totalBytes) });
       await edit(t(lang, 'job.uploading', { summary, jobLine }));
       const results = await sendPrepared({
@@ -383,7 +409,7 @@ export class WorkerService {
         description: descriptionText,
         metaJson: JSON.stringify(meta),
         hasVideo: deliveredCounts.videos > 0,
-        hasAudio: deliveredCounts.audios > 0 || deliveredCounts.videos > 0,
+        hasAudio: hasAudio === true || (hasAudio === null && deliveredCounts.videos > 0),
         counts: deliveredCounts,
         totalBytes: deliveredBytes,
         ttlHours: settings.cacheTtlHours,
@@ -440,7 +466,12 @@ export class WorkerService {
       job.status_message_id,
       t(lang, 'job.cache_sending', { jobLine }),
     );
-    const keyboard = this._toggleKeyboard(job, { hasVideo: Boolean(cacheEntry.has_video), mode: job.mode, lang });
+    const keyboard = this._toggleKeyboard(job, {
+      hasVideo: Boolean(cacheEntry.has_video),
+      hasAudio: Boolean(cacheEntry.has_audio),
+      mode: job.mode,
+      lang,
+    });
     let results;
     try {
       results = await sendCached({
@@ -528,7 +559,12 @@ export class WorkerService {
           waiter.status_message_id,
           t(lang, 'job.waiter_preparing', { jobLine }),
         );
-        const keyboard = this._toggleKeyboard(waiter, { hasVideo: Boolean(entry.has_video), mode: waiter.mode, lang });
+        const keyboard = this._toggleKeyboard(waiter, {
+          hasVideo: Boolean(entry.has_video),
+          hasAudio: Boolean(entry.has_audio),
+          mode: waiter.mode,
+          lang,
+        });
         let results;
         try {
           results = await sendCached({

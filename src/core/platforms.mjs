@@ -132,7 +132,7 @@ export function needsResolution(rawUrl) {
   }
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const path = u.pathname;
-  if (['t.co', 'pin.it', 'vm.tiktok.com', 'vt.tiktok.com', 'fb.me'].includes(host)) return true;
+  if (['t.co', 'pin.it', 'vm.tiktok.com', 'vt.tiktok.com', 'fb.me', 't.snapchat.com', 'story.snapchat.com'].includes(host)) return true;
   if (hostMatches(host, 'tiktok.com') && path.startsWith('/t/')) return true;
   if (hostMatches(host, 'instagram.com') && path.startsWith('/share/')) return true;
   if (hostMatches(host, 'facebook.com') && path.startsWith('/share/')) return true;
@@ -154,8 +154,9 @@ export async function resolveShareUrl(rawUrl, { timeoutMs = 6500, maxHops = 5 } 
     return rawUrl;
   }
 
+  if (!needsResolution(current)) return rawUrl;
+
   for (let hop = 0; hop < maxHops; hop += 1) {
-    if (!needsResolution(current)) break;
     let nextUrl = null;
     try {
       const res = await fetch(current, {
@@ -260,8 +261,11 @@ export function canonicalizeUrl(rawUrl) {
       if (m) return `https://www.pinterest.com/pin/${m[1]}/`;
       return `https://www.pinterest.com${cleanPath}`;
     }
-    case 'snapchat':
+    case 'snapchat': {
+      if (host === 't.snapchat.com') return `https://t.snapchat.com${cleanPath}`;
+      if (host === 'story.snapchat.com') return `https://story.snapchat.com${cleanPath}`;
       return `https://www.snapchat.com${cleanPath}`;
+    }
     default: {
       const params = [...u.searchParams.entries()]
         .filter(([k]) => !TRACKING_PARAMS.has(k.toLowerCase()))
@@ -317,7 +321,12 @@ export function classifyKind(platform, urlStr) {
       return { kind: 'profile', reason: 'pinterest_board' };
     }
     case 'snapchat': {
-      if (/^\/(spotlight|t|stories|story|highlight)\//.test(p)) return { kind: 'post' };
+      if (host === 't.snapchat.com' || host === 'story.snapchat.com') return { kind: 'post' };
+      if (/^\/(spotlight|stories|story|highlight|t)(\/|$)/.test(p)) return { kind: 'post' };
+      // Creator-scoped content: /@user/spotlight/ID, /@user/highlight/ID, /@user/stories, /@user/<snapId>
+      if (/^\/@[^/]+\/.+/.test(p)) return { kind: 'post' };
+      // Shared story links may surface as /add/user/<snapId> after redirects.
+      if (/^\/add\/[^/]+\/.+/.test(p)) return { kind: 'post' };
       return { kind: 'profile', reason: 'snapchat_profile' };
     }
     case 'twitter': {
@@ -354,7 +363,11 @@ export function analyzeLink(rawUrl, lang = undefined) {
   const canonicalUrl = canonicalizeUrl(rawUrl);
   if (!canonicalUrl) return fail('INVALID_URL');
   const { kind } = classifyKind(platform, canonicalUrl);
-  if (kind === 'profile') return fail('PROFILE_LINK');
+  if (kind === 'profile') {
+    const result = fail('PROFILE_LINK');
+    if (platform === 'snapchat') result.hint = t(L, 'link.snapchat_profile_hint');
+    return result;
+  }
   if (kind !== 'post') return fail('UNSUPPORTED_LINK');
   return {
     ok: true,
@@ -376,6 +389,8 @@ const YTDLP_FROM_VIDEO = { engine: 'yt-dlp', audioFromVideo: true };
 const GALLERY = { engine: 'gallery-dl' };
 const GALLERY_AUDIO = { engine: 'gallery-dl', extractAudio: true };
 const TIKTOK_PHOTOS = { engine: 'tiktok-photos' };
+const SNAPCHAT_WEB = { engine: 'snapchat-web' };
+const SNAPCHAT_WEB_AUDIO = { engine: 'snapchat-web', audioFromVideo: true };
 
 /**
  * Ordered engines for a job. First engine is the fast path; later ones are fallbacks.
@@ -407,7 +422,7 @@ export function getDownloadPlan(platform, canonicalUrl, mode) {
       case 'pinterest':
         return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
       case 'snapchat':
-        return /^\/spotlight\//.test(p) ? [YTDLP_FROM_VIDEO, GALLERY_AUDIO] : [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
+        return [SNAPCHAT_WEB_AUDIO, GALLERY_AUDIO];
       case 'twitter':
         return [GALLERY_AUDIO, YTDLP_FROM_VIDEO];
       case 'facebook':
@@ -431,7 +446,7 @@ export function getDownloadPlan(platform, canonicalUrl, mode) {
     case 'pinterest':
       return [GALLERY, YTDLP];
     case 'snapchat':
-      return /^\/spotlight\//.test(p) ? [YTDLP, GALLERY] : [GALLERY, YTDLP];
+      return [SNAPCHAT_WEB, GALLERY];
     case 'twitter':
       return host === 't.co' ? [YTDLP, GALLERY] : [GALLERY, YTDLP];
     default:

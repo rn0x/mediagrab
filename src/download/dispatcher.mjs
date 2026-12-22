@@ -6,6 +6,7 @@ import { runYtDlp } from './ytdlp.mjs';
 import { runGalleryDl } from './gallerydl.mjs';
 import { extractAudioFiles, isVideoExt } from './ffmpeg.mjs';
 import { fetchTikTokPhotoPost, downloadTikTokImages, tiktokVideoVariantUrl } from './tiktok.mjs';
+import { downloadSnapchatMedia } from './snapchat.mjs';
 import { listFilesRecursive, ensureDir, removeDir, fileSize } from '../util/fs.mjs';
 
 const METADATA_EXT = /\.(json|txt|part|ytdl|tmp|temp|log|description)$/i;
@@ -30,6 +31,24 @@ function throwIfAborted(signal) {
   err.shutdown = reason?.code === 'SHUTDOWN';
   err.canceled = reason?.code === 'CANCELED';
   throw err;
+}
+
+/** Chooses the most useful failure for the requested mode (prefers concrete errors over fallback noise). */
+export function selectDownloadFailure(failures, mode) {
+  if (!Array.isArray(failures) || failures.length === 0) return new AppError('NO_FILES');
+  if (mode === 'audio') {
+    // When every audio strategy fails because the content is photos-only, say "no audio" clearly.
+    const chosen =
+      failures.find((f) => f.code === 'NO_AUDIO') ||
+      failures.find((f) => f.code === 'NO_MEDIA') ||
+      failures.find((f) => !['UNSUPPORTED_URL', 'NO_FILES'].includes(f.code)) ||
+      failures[0];
+    if (chosen && ['NO_MEDIA', 'NO_FILES'].includes(chosen.code)) {
+      return new AppError('NO_AUDIO', { engine: chosen.engine, raw: chosen.raw });
+    }
+    return chosen;
+  }
+  return failures.find((f) => !['UNSUPPORTED_URL', 'NO_FILES'].includes(f.code)) || failures[0];
 }
 
 /**
@@ -196,6 +215,49 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
             spawnError: res.spawnError,
           });
         }
+      } else if (attempt.engine === 'snapchat-web') {
+        const useAudioFromVideo = mode === 'audio' && attempt.audioFromVideo;
+        const snap = await downloadSnapchatMedia({
+          url: job.normalized_url,
+          outDir: attemptDir,
+          tools,
+          signal,
+          logger,
+          audioOnly: useAudioFromVideo,
+          maxBytes,
+          timeoutMs: 30_000,
+        });
+        await fsp.writeFile(
+          path.join(attemptDir, 'snapchat.info.json'),
+          JSON.stringify({
+            title: snap.info.title || null,
+            description: snap.info.description || null,
+            uploader: snap.info.uploader || null,
+          }),
+          'utf8',
+        );
+        allFiles = await listFilesRecursive(attemptDir);
+        files = collectMediaFiles(allFiles);
+        if (files.length === 0) {
+          throw new AppError(useAudioFromVideo ? 'NO_AUDIO' : 'NO_MEDIA', {
+            engine: 'snapchat-web',
+            raw: 'Snapchat page produced no downloadable media',
+          });
+        }
+        if (useAudioFromVideo) {
+          const videos = files.filter(isVideoExt);
+          if (videos.length === 0) {
+            throw new AppError('NO_AUDIO', { engine: 'snapchat-web', raw: 'No video stream found to extract audio from' });
+          }
+          files = await extractAudioFiles({
+            inputs: videos,
+            outDir: path.join(attemptDir, '_audio'),
+            format: settings.audioFormat,
+            bitrate: settings.audioBitrate,
+            tools,
+            signal,
+          });
+        }
       } else if (attempt.engine === 'tiktok-photos') {
         const post = await fetchTikTokPhotoPost({
           url: job.normalized_url,
@@ -279,11 +341,12 @@ export async function downloadMedia({ job, settings, tools, config, workRoot, si
   if (sawTooLarge) throw new AppError('FILE_TOO_LARGE', { raw: lastError?.raw || '' });
   if (failures.length === 0) throw new AppError('NO_FILES');
   // Prefer the primary/meaningful failure over unhelpful fallback errors like "Unsupported URL".
-  const chosen = failures.find((f) => !['UNSUPPORTED_URL', 'NO_FILES'].includes(f.code)) || failures[0];
-  chosen.attempts = failures.map((f) => ({
+  const attemptsSummary = failures.map((f) => ({
     engine: f.engine || null,
     code: f.code,
     raw: String(f.raw || '').slice(-400),
   }));
+  const chosen = selectDownloadFailure(failures, mode);
+  chosen.attempts = attemptsSummary;
   throw chosen;
 }

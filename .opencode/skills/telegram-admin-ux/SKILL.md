@@ -37,8 +37,8 @@ description: "Guidelines and registries for the Arabic Telegram bot UX: grammY h
 | `help` (legacy) | Old "Help" buttons from before the single-menu UX: edit message to the unified `/start` panel (not advertised anywhere) |
 | `langmenu` | Edit message to language picker (`kb.languageKeyboard(lang)`, one button per `locales/*.json`, callback `lang:<code>`) |
 | `lang:<code>` | Set `users.language = code`, set `ctx.lang`, edit menu in the new language, answer with `language.changed` |
-| `go:<reqId>:video` | Validate pending request → membership/quota → enqueue → edit card to queue/waiting state |
-| `go:<reqId>:audio` | Same with audio mode |
+| `go:<reqId>:video` | Validate pending request → mode availability → membership/quota → enqueue → edit card to queue/waiting text; label adapts to probed content (download photo(s)/video(s)/photos & videos) |
+| `go:<reqId>:audio` | Same with audio mode; rejected with `link.audio_not_available_alert` when the probe found no audio (`has_audio = 0`) |
 | `no:<reqId>` | Delete pending request, edit card to "تم إلغاء الطلب." |
 | `chk:<reqId>` | Force re-check membership; success edits join prompt to verified text; failure alert lists missing chats |
 

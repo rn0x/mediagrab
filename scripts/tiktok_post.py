@@ -56,6 +56,7 @@ def main():
         return 2
 
     author = data.get("author") or {}
+    music = data.get("music") or {}
     desc = (data.get("desc") or "").strip()
     result = {
         "type": "images",
@@ -65,6 +66,9 @@ def main():
         "uploader": author.get("uniqueId") or user,
         "nickname": author.get("nickname") or "",
         "images": urls,
+        # Slideshow posts carry background audio when a music track is attached.
+        "hasAudio": bool(music.get("playUrl") or music.get("id")),
+        "musicTitle": music.get("title") or "",
     }
     print(json.dumps(result, ensure_ascii=False))
     return 0

@@ -17,9 +17,9 @@ safe-change recipes.
    - `extractUrls(text)` (1 URL per message; multiple → hint; unknown `/cmd` → hint).
    - `RateLimiter.check(uid, {limit, windowMs:60s, cooldownMs})` for non-admins; on failure `recordViolation` (5 violations / 10 min → 10 min temp block + admin alert).
    - maintenance check (admins bypass) → `resolveShareUrl(raw)` (known shorteners only, 6.5s budget, falls back to raw) → `analyzeLink(resolved)`.
-   - `getQuotaFor(uid)` (checks required chats via `Subscriptions`, caches 60s; admins get `unlimited` without a membership check) → `createPendingRequest(..., ttl 15m)` → reply card with `linkCardKeyboard(reqId)`.
+   - `getQuotaFor(uid)` (checks required chats via `Subscriptions`, caches 60s; admins get `unlimited` without a membership check) → send temporary `link.analyzing` → `probeContent()` (no download; content kind + audio availability) → `createPendingRequest(..., mediaKind, hasAudio, itemCount, ttl 15m)` → edit placeholder to link card with `link.content_type`/`link.audio_status` and `linkCardKeyboard(reqId, probe)` (photo-only hides audio; dynamic labels; unknown keeps both buttons).
 3. **Button `go:<reqId>:<mode>`** (`handlers/callbacks.mjs`):
-   - Validate request ownership/expiry/used, maintenance (admins bypass), quota remaining (admins bypass).
+   - Validate request ownership/expiry/used, maintenance (admins bypass), quota remaining (admins bypass), and mode availability (`requestSupportsMode(req, 'audio')` rejects `has_audio = 0` with `link.audio_not_available_alert`).
    - If quota exhausted and required chats exist & user not subscribed → send join prompt (`joinKeyboard(chats, reqId)`), user presses `chk:<reqId>` after joining.
    - `buildCacheKey(platform, canonicalUrl, mode, settings)` → `hasFreshCache = Boolean(cache.get(key))`.
    - `queue.enqueue({...})` in ONE SQLite transaction: pending-request check → per-user active limit (skipped for admins) → queue size limit → quota check+increment (skipped for admins; `quota_day` NULL) → optional parent (in-flight dedupe → `waiting`) → insert job → mark pending request used.
@@ -45,7 +45,7 @@ Migration v1 in `src/db/database.mjs`. All timestamps are epoch milliseconds (IN
 | `quota_usage` | (`user_id`,`day`) PK, `used` | `day` = YYYY-MM-DD in settings timezone (`dayKey`) |
 | `jobs` | `status` (`queued/processing/waiting/done/failed`), `mode` (`video/audio`), `cache_key`, `parent_job_id`, `attempts`, `max_attempts` (3), `quota_day`, `refunded`, `status_message_id`, progress, result counters, `error_*`, timestamps | `quota_day` lets refunds hit the original day |
 | `media_cache` | `cache_key` PK, `items_json`, `caption`, counts, `has_video`, `has_audio`, `expires_at`, `hits` | `items_json` = `[{kind, send_type, file_id, file_unique_id, local_name, size, width, height, duration}]`; `kind` is semantic, `send_type` is Telegram method |
-| `pending_requests` | `id` PK (base64url random 6 bytes), `user_id`, `chat_id`, `url`, `normalized_url`, `platform`, `expires_at`, `used_at` | Consumed once in `queue.enqueue`; reusable as toggle token (1h TTL) |
+| `pending_requests` | `id` PK (base64url random 6 bytes), `user_id`, `chat_id`, `url`, `normalized_url`, `platform`, `media_kind`, `has_audio`, `item_count` (v4), `expires_at`, `used_at` | Consumed once in `queue.enqueue`; reusable as toggle token (1h TTL). `media_kind`/`has_audio`/`item_count` feed card mode validation (`requestSupportsMode`). |
 | `required_chats` | `chat_id` UNIQUE, `title`, `username`, `invite_link` | Managed from admin panel; bot must be admin to verify |
 | `admin_sessions` | `admin_id` PK, `state`, `data`, `updated_at` | States: `set:<key>`, `chat_add`, `cookie:<platform>`, `broadcast`, `broadcast_collect` (album parts collected with 1.3s debounce), `broadcast_confirm` (draft JSON awaiting preview confirmation) |
 | `error_logs` | `created_at`, `user_id`, `job_id`, `platform`, `code`, `type`, `message`, `context` | Pruned to latest 2000 + 30 days |

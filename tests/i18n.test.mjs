@@ -126,8 +126,8 @@ test('new users get auto-detected language; explicit choice is preserved', () =>
   settings.set('defaultLanguage', 'ru');
   assert.equal(getUserLanguage(db, 9999, settings), 'ru');
 
-  // Language column migration v2 + media cache metadata migration v3 exist.
-  assert.equal(db.get('PRAGMA user_version').user_version, 3);
+  // Language column migration v2 + media cache metadata v3 + pending probe columns v4 exist.
+  assert.equal(db.get('PRAGMA user_version').user_version, 4);
   assert.equal(getUser(db, 902).language, 'zh');
 });
 

@@ -28,13 +28,30 @@ description: "Diagnose and extend yt-dlp and gallery-dl extraction: platform rou
 | instagram | `/stories/`, others | `gallery-dl → yt-dlp` | Needs cookies for stories |
 | facebook | watch/reel/videos/share/fb.watch | `yt-dlp` | gallery-dl has no Facebook support |
 | pinterest | `/pin/ID`, pin.it (resolved) | `gallery-dl → yt-dlp` | Handles image + video pins |
-| snapchat | `/spotlight/` | `yt-dlp → gallery-dl` | Direct spotlight extraction |
-| snapchat | `/t/`, `/stories/`, `/story/`, `/highlight/` | `gallery-dl → yt-dlp` | gallery-dl Snapchat extractor (since 2026-08) |
+| snapchat | `/spotlight/ID`, `/@u/spotlight/ID`, `/@u/highlight/ID`, `/@u/stories`, `/@u/<snapId>`, `story.snapchat.com/s/u/id`, `/add/u/id`, `/t/…`, `t.snapchat.com/…` | `snapchat-web → gallery-dl` | Custom `src/download/snapchat.mjs`: reads Next.js RSC (`self.__next_f.push` → `playback.video.videoUrl` / `playback.sequence.items` / bare `sequence.items`) + `og:video` fallback. Works around yt-dlp #18052 (`Unable to extract next.js data`) and gallery-dl RSC `JSONDecodeError` (Codeberg #641/#701). Bare `/@u` and `/add/u` remain profile links (`PROFILE_LINK`). |
 | twitter/x | `/<user>/status/<id>`, `/i/status/<id>` | `gallery-dl → yt-dlp` | gallery-dl handles photos + videos + mixed |
 | twitter/x | unresolved `t.co` | `yt-dlp → gallery-dl` | yt-dlp follows redirect |
 | generic | any other non-root URL | `yt-dlp → gallery-dl` | Broadest coverage first |
 
-Audio mode: YouTube uses direct `yt-dlp` audio. Video-centric platforms (TikTok video, Instagram reels, Pinterest, Snapchat, X) download the clip and extract audio with ffmpeg (`audioFromVideo` / `extractAudio`); TikTok `/photo/` uses yt-dlp with URL variant `/video/` for the background sound; Facebook/generic try direct audio first then video+ffmpeg. If a fresh cached video exists for the URL (with `meta_json`), the worker extracts audio locally from it via ffmpeg first. Also see `tiktok.mjs` (`parseTikTokPostUrl`, `tiktokVideoVariantUrl`, `fetchTikTokPhotoPost`) and `scripts/tiktok_post.py`.
+Audio mode: YouTube uses direct `yt-dlp` audio. Video-centric platforms (TikTok video, Instagram reels, Pinterest, Snapchat, X) download the clip and extract audio with ffmpeg (`audioFromVideo` / `extractAudio`); TikTok `/photo/` uses yt-dlp with URL variant `/video/` for the background sound; YouTube/Facebook direct; Facebook/generic try direct audio first then video+ffmpeg. Snapchat audio uses `[snapchat-web(audioFromVideo), gallery-dl(extractAudio)]`. If a fresh cached video exists for the URL (with `meta_json`), the worker extracts audio locally from it via ffmpeg first. If ffmpeg finds no audio stream, `extractAudioFiles` throws `NO_AUDIO` and `selectDownloadFailure` prefers `NO_AUDIO` in audio mode. Also see `tiktok.mjs` (`parseTikTokPostUrl`, `tiktokVideoVariantUrl`, `fetchTikTokPhotoPost`), `scripts/tiktok_post.py`, and `snapchat.mjs` (`parseSnapchatTarget`, `parseSnapchatHtml`, `resolveSnapchatMedia`, `downloadSnapchatMedia`).
+
+## Content probe before the link card
+
+`src/download/probe.mjs` (`probeContent`) runs best-effort, non-downloading detection while the user sees `link.analyzing`:
+- Instagram `/p/`, Pinterest, Twitter → `gallery-dl -j --range 1-N` (parse `[3, url, {extension}]` messages; image exts → photos, video exts → videos; videos imply audio).
+- TikTok photo → `fetchTikTokPhotoPost` (`images.length`, `hasAudio` from `music.playUrl`/`id`).
+- Snapchat → `resolveSnapchatMedia` (RSC/og parser); videos imply audio, image-only → no audio.
+- Instagram reels, TikTok video, generic, etc. → `yt-dlp -J` (dump single JSON; inspect `formats[].vcodec/acodec` and playlist `entries`; omit `--no-playlist` so carousels are included; `--playlist-items 1-N`).
+- YouTube/Facebook skip probing (known video + audio default).
+Result `{kind: photo|video|mixed|audio|unknown, hasAudio, photoCount, videoCount, itemCount}` populated on `pending_requests` (`media_kind`, `has_audio`, `item_count`, migration v4). Photo-only forces `hasAudio=false`; unknown degrades to legacy two-button card. UI: `texts.linkCardText` adds `link.content_type`/`link.audio_status`; `keyboards.linkCardKeyboard` emits only applicable buttons (audio omitted when `hasAudio === false`, labels by kind/count); `callbacks.handleGo` rejects audio when `requestSupportsMode(req,'audio')` is false (`link.audio_not_available_alert`). Keep probe time bounded (26s budget; `runProcess` call timeouts 15–18s) and never fail the link on probe errors.
+
+## Known upstream failures & workarounds
+
+- **Snapchat Spotlight `Unable to extract next.js data`** (yt-dlp #18052, open PRs #18233/#18266): Snapchat moved to Next.js App Router; RSC payload has `"playback":{"kind":"spotlight","video":{...}}` or bare `"sequence":{...}` for highlights. `snapchat-web` handles this; don't route Snapchat back to yt-dlp as primary.
+- **gallery-dl Snapchat JSONDecodeError** (Codeberg issues #641/#701): missing `__NEXT_DATA__` on RSC pages; gallery-dl remains only a fallback for legacy pages/stories.
+- **yt-dlp Instagram `/p/` photo post** reports `No video formats found` / `NO_MEDIA`; gallery-dl `-j`/download works for Instagram carousels when cookies are valid. Audio mode uses gallery `extractAudio` first and maps remaining failures to `NO_AUDIO`.
+- **TikTok gallery-dl 403**: always route TikTok video through yt-dlp first and `/photo/` through the helper; `imagePost.images` is not downloadable directly via yt-dlp.
+- **Snapchat short/story links (`story.snapchat.com/s/u/id`, `t.snapchat.com/code`)** redirect through `/add/u/id` before `/@u/id`; `resolveShareUrl` must follow all hops (up to 5), not just the first.
 
 Profile/channel/board/playlist URLs are intentionally rejected (`PROFILE_LINK`) so quotas and queues stay bounded.
 If product requirements change, cap items via `maxAlbumItems` + gallery-dl `--range` before allowing them.

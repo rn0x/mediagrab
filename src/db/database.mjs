@@ -187,6 +187,15 @@ const MIGRATIONS = [
       PRAGMA user_version = 3;
     `,
   },
+  {
+    version: 4,
+    sql: `
+      ALTER TABLE pending_requests ADD COLUMN media_kind TEXT;
+      ALTER TABLE pending_requests ADD COLUMN has_audio INTEGER;
+      ALTER TABLE pending_requests ADD COLUMN item_count INTEGER NOT NULL DEFAULT 0;
+      PRAGMA user_version = 4;
+    `,
+  },
 ];
 
 function migrate(raw) {
