@@ -178,6 +178,7 @@ async function handleAdminInput(ctx, deps, session) {
       deps.bot,
       chatId,
       t(lang, 'admin.cookies.saved', { name: escapeHtml(t(lang, `platforms.${platform}`)), count: valid }),
+      { reply_markup: kb.backKeyboard(lang, 'ad:cookies') },
     );
     return;
   }

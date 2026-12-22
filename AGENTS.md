@@ -8,7 +8,7 @@ UI strings live in `locales/*.json` (drop in a new JSON file to add a language â
 
 ```bash
 npm install                 # only dependency: grammy
-npm test                    # node --test "tests/*.test.mjs"  (51 tests incl. i18n parity)
+npm test                    # node --test "tests/*.test.mjs"  (54 tests incl. i18n parity)
 npm run check               # node --check on every .mjs file
 npm run doctor              # environment / tools / DB health report
 npm start                   # run the bot (needs BOT_TOKEN + ADMIN_IDS, or test with SKIP_TOOLS_BOOTSTRAP=true)

@@ -119,6 +119,54 @@ export async function handleAdminCallback(ctx, deps) {
   const arg = parts[3];
   const chatId = ctx.callbackQuery.message?.chat?.id;
 
+  const openCookiesList = async (alertText = '') => {
+    await safeAnswer(ctx, alertText);
+    const statuses = cookieStatuses(deps, lang);
+    await editPanel(ctx, deps, texts.adminCookiesText(lang, statuses), kb.cookiesKeyboard(lang, statuses));
+  };
+
+  const openCookieDetail = async (platform) => {
+    const st = cookieStatuses(deps, lang).find((s) => s.platform === platform);
+    if (!st) {
+      await safeAnswer(ctx, t(lang, 'admin.cookies.unknown_platform'));
+      return;
+    }
+    await safeAnswer(ctx);
+    await editPanel(ctx, deps, texts.cookieDetailText(lang, st), kb.cookieDetailKeyboard(lang, platform, st.exists));
+  };
+
+  const startCookieUpload = async (platform) => {
+    if (!texts.COOKIE_PLATFORMS.includes(platform)) {
+      await safeAnswer(ctx, t(lang, 'admin.cookies.unknown_platform'));
+      return;
+    }
+    const pName = t(lang, `platforms.${platform}`);
+    setSession(deps.db, uid, `cookie:${platform}`);
+    await safeAnswer(ctx);
+    await sendPrompt(
+      ctx,
+      deps,
+      `${t(lang, 'admin.cookies.prompt_title', { name: escapeHtml(pName) })}\n\n${t(lang, 'admin.cookies.prompt_body')}`,
+      lang,
+    );
+  };
+
+  const deleteCookieFile = async (platform) => {
+    if (!texts.COOKIE_PLATFORMS.includes(platform)) {
+      await safeAnswer(ctx, t(lang, 'admin.cookies.unknown_platform'));
+      return;
+    }
+    const file = path.join(deps.config.cookiesDir, `${platform}.txt`);
+    await fs.promises.rm(file, { force: true }).catch(() => {});
+    const st = cookieStatuses(deps, lang).find((s) => s.platform === platform);
+    await safeAnswer(ctx, t(lang, 'admin.cookies.deleted_alert'));
+    if (st) {
+      await editPanel(ctx, deps, texts.cookieDetailText(lang, st), kb.cookieDetailKeyboard(lang, platform, false));
+    } else {
+      await openCookiesList();
+    }
+  };
+
   const handle = async () => {
     switch (action) {
       case 'noop':
@@ -231,36 +279,20 @@ export async function handleAdminCallback(ctx, deps) {
       }
 
       case 'cookies': {
-        if (sub === 'set') {
-          const platform = arg;
-          if (!texts.COOKIE_PLATFORMS.includes(platform)) {
-            await safeAnswer(ctx, t(lang, 'admin.cookies.unknown_platform'));
-            return;
-          }
-          const pName = t(lang, `platforms.${platform}`);
-          setSession(deps.db, uid, `cookie:${platform}`);
-          await safeAnswer(ctx);
-          await sendPrompt(
-            ctx,
-            deps,
-            `${t(lang, 'admin.cookies.prompt_title', { name: escapeHtml(pName) })}\n\n${t(lang, 'admin.cookies.prompt_body')}`,
-            lang,
-          );
-          return;
-        }
-        if (sub === 'del') {
-          const platform = arg;
-          const file = path.join(deps.config.cookiesDir, `${platform}.txt`);
-          await fs.promises.rm(file, { force: true }).catch(() => {});
-          await safeAnswer(ctx, t(lang, 'admin.cookies.deleted_alert'));
-          const statuses = cookieStatuses(deps, lang);
-          await editPanel(ctx, deps, texts.adminCookiesText(lang, statuses), kb.cookiesKeyboard(lang, statuses));
-          return;
-        }
-        await safeAnswer(ctx);
-        const statuses = cookieStatuses(deps, lang);
-        await editPanel(ctx, deps, texts.adminCookiesText(lang, statuses), kb.cookiesKeyboard(lang, statuses));
-        return;
+        // New flow: ad:cookies -> list, ad:cookie:<platform> -> detail panel.
+        // Legacy buttons from older messages: ad:cookie:set:<p> / ad:cookie:del:<p>.
+        if (sub === 'set' && arg) return startCookieUpload(arg);
+        if (sub === 'del' && arg) return deleteCookieFile(arg);
+        if (sub && !arg) return openCookieDetail(sub);
+        return openCookiesList();
+      }
+
+      case 'cset': {
+        return startCookieUpload(sub);
+      }
+
+      case 'cdel': {
+        return deleteCookieFile(sub);
       }
 
       case 'tools': {

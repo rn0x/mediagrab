@@ -417,5 +417,8 @@
   "start.required_body": "Подпишитесь на каналы ниже, затем нажмите «Я подписался».",
   "start.required_footer": "После подписки нажмите «Я подписался» ниже, чтобы обновить квоту.",
   "buttons.check_sub": "Я подписался",
-  "admin.cookies.fetch_unavailable": "Не удалось прочитать файл с сервера Telegram. Проверьте настройки локального сервера Bot API."
+  "admin.cookies.fetch_unavailable": "Не удалось прочитать файл с сервера Telegram. Проверьте настройки локального сервера Bot API.",
+  "buttons.cookie_upload": "Загрузить файл cookies",
+  "buttons.cookie_delete": "Удалить cookies",
+  "admin.cookies.detail_hint": "Выберите действие:"
 }

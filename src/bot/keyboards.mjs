@@ -119,16 +119,21 @@ export function cookiesKeyboard(lang, statuses) {
   const rows = [];
   let row = [];
   for (const st of statuses) {
-    row.push(btn(`${st.exists ? '✓' : '+'} ${st.name}`, `ad:cookie:set:${st.platform}`));
+    row.push(btn(`${st.name} ${st.exists ? '✓' : '+'}`, `ad:cookie:${st.platform}`));
     if (row.length === 2) {
       rows.push(row);
       row = [];
     }
   }
   if (row.length) rows.push(row);
-  const deleteRow = statuses.filter((s) => s.exists).map((s) => btn(`× ${s.name}`, `ad:cookie:del:${s.platform}`));
-  for (let i = 0; i < deleteRow.length; i += 2) rows.push(deleteRow.slice(i, i + 2));
   rows.push([btn(t(lang, 'buttons.back'), 'ad:home')]);
+  return { inline_keyboard: rows };
+}
+
+export function cookieDetailKeyboard(lang, platform, exists) {
+  const rows = [[btn(t(lang, 'buttons.cookie_upload'), `ad:cset:${platform}`)]];
+  if (exists) rows.push([btn(t(lang, 'buttons.cookie_delete'), `ad:cdel:${platform}`)]);
+  rows.push([btn(t(lang, 'buttons.back'), 'ad:cookies')]);
   return { inline_keyboard: rows };
 }
 

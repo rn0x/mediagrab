@@ -417,5 +417,8 @@
   "start.required_body": "订阅以下频道，然后按“我已订阅”。",
   "start.required_footer": "订阅后请按下方“我已订阅”按钮刷新额度。",
   "buttons.check_sub": "我已订阅",
-  "admin.cookies.fetch_unavailable": "无法从 Telegram 服务器读取文件，请检查本地 Bot API 服务器配置。"
+  "admin.cookies.fetch_unavailable": "无法从 Telegram 服务器读取文件，请检查本地 Bot API 服务器配置。",
+  "buttons.cookie_upload": "上传 Cookies 文件",
+  "buttons.cookie_delete": "删除 Cookies",
+  "admin.cookies.detail_hint": "请选择操作："
 }

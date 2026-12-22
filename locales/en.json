@@ -417,5 +417,8 @@
   "start.required_body": "Subscribe to the channels below, then press “I have subscribed”.",
   "start.required_footer": "After subscribing, press “I have subscribed” below to refresh your quota.",
   "buttons.check_sub": "I have subscribed",
-  "admin.cookies.fetch_unavailable": "Could not read the file from the Telegram server. Check the local Bot API server configuration."
+  "admin.cookies.fetch_unavailable": "Could not read the file from the Telegram server. Check the local Bot API server configuration.",
+  "buttons.cookie_upload": "Upload cookie file",
+  "buttons.cookie_delete": "Delete cookies",
+  "admin.cookies.detail_hint": "Choose an action:"
 }

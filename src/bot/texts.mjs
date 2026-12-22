@@ -359,6 +359,22 @@ export function adminCookiesText(lang, statuses) {
   return lines.join('\n');
 }
 
+export function cookieDetailText(lang, st) {
+  const status = st.exists
+    ? t(lang, 'admin.cookies.exists', {
+        name: escapeHtml(st.name),
+        size: formatBytes(st.size),
+        date: formatDateTime(st.mtime, st.timezone),
+      })
+    : t(lang, 'admin.cookies.missing', { name: escapeHtml(st.name) });
+  return [
+    t(lang, 'admin.cookies.prompt_title', { name: escapeHtml(st.name) }),
+    status,
+    '',
+    t(lang, 'admin.cookies.detail_hint'),
+  ].join('\n');
+}
+
 export function adminToolsText(lang, { status, settings, timezone }) {
   const versions = status.versions || {};
   const notAvailable = t(lang, 'admin.tools.missing');

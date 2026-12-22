@@ -98,7 +98,7 @@ npm start
 أوامر مساعدة:
 
 ```bash
-npm test           # 51 اختبار وحدة (node:test) تشمل تطابق الترجمات
+npm test           # 54 اختبار وحدة (node:test) تشمل تطابق الترجمات
 npm run check      # فحص صياغة جميع ملفات .mjs
 npm run doctor     # فحص البيئة والأدوات وقاعدة البيانات
 ```
@@ -278,7 +278,7 @@ src/
     handlers/               user (يتضمن /language)، link، callbacks، admin، admin-session
 locales/                    ملفات الترجمة: ar.json, en.json, ru.json, zh.json (+ أي لغة جديدة)
 scripts/                    doctor.mjs, healthcheck.mjs, check-syntax.mjs
-tests/                      51 اختباراً (node:test) منها اختبارات i18n وتطابق الترجمات ورفع الملفات المحلي
+tests/                      54 اختباراً (node:test) منها اختبارات i18n وتطابق الترجمات ورفع الملفات المحلي
 docs/COOKIES.md             دليل الكوكيز لكل منصة
 .opencode/skills/           مهارات المشروع (architecture, extractors, admin UX, docker ops, i18n)
 .opencode/agents/           وكلاء المشروع (reviewer, qa-tester, extractor-debugger, ops-engineer)

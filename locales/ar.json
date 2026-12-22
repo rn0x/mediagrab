@@ -417,5 +417,8 @@
   "start.required_body": "اشترك في القنوات التالية، ثم اضغط زر «تحققت من الاشتراك»:",
   "start.required_footer": "بعد الاشتراك اضغط زر «تحققت من الاشتراك» أدناه لتحديث حصتك.",
   "buttons.check_sub": "تحققت من الاشتراك",
-  "admin.cookies.fetch_unavailable": "تعذر قراءة الملف من خادم تلغرام. تأكد من إعدادات خادم Bot API المحلي."
+  "admin.cookies.fetch_unavailable": "تعذر قراءة الملف من خادم تلغرام. تأكد من إعدادات خادم Bot API المحلي.",
+  "buttons.cookie_upload": "رفع ملف الكوكيز",
+  "buttons.cookie_delete": "حذف الكوكيز",
+  "admin.cookies.detail_hint": "اختر الإجراء المطلوب:"
 }
