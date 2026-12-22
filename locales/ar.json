@@ -435,5 +435,7 @@
   "admin.broadcast.publishing": "جاري نشر الإذاعة إلى {count} مستخدم...",
   "admin.broadcast.cancelled_alert": "تم إلغاء الإذاعة.",
   "description.header": "الوصف",
-  "job.extracting_audio": "جاري استخراج الصوت من الفيديو..."
+  "job.extracting_audio": "جاري استخراج الصوت من الفيديو...",
+  "quota.admin_unlimited": "الحساب: مدير — التحميل بلا حدود",
+  "stats.status_admin": "مدير (بلا حدود)"
 }

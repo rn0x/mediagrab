@@ -8,7 +8,7 @@ UI strings live in `locales/*.json` (drop in a new JSON file to add a language â
 
 ```bash
 npm install                 # only dependency: grammy
-npm test                    # node --test "tests/*.test.mjs"  (64 tests incl. i18n parity)
+npm test                    # node --test "tests/*.test.mjs"  (67 tests incl. i18n parity)
 npm run check               # node --check on every .mjs file
 npm run doctor              # environment / tools / DB health report
 npm start                   # run the bot (needs BOT_TOKEN + ADMIN_IDS, or test with SKIP_TOOLS_BOOTSTRAP=true)
@@ -49,6 +49,7 @@ bootstrap/update `gallery-dl` in a venv. Docker: `docker compose up -d --build`.
 8. **No hardcoded UI strings.** Every user/admin-facing text comes from `locales/<lang>.json` via `t(lang, key, vars)` and is rendered through `src/bot/texts.mjs` (functions take `lang` first) or `keyboards.mjs` (builders take `lang` first). Add new keys to every `locales/*.json`; `tests/i18n.test.mjs` enforces key + placeholder parity. Always `escapeHtml()` user/platform-derived strings before passing them as vars; never slice HTML after escaping. Status/caption/error text uses the recipient's language (`ctx.lang`, `worker._lang(job)`, `Notifier.sendLocalized`), and `userMessageFor(code, lang)` localizes error codes.
 9. **No secrets in logs.** Never log `BOT_TOKEN` or cookie contents. Cookie files live in `data/cookies/<platform>.txt` (mode 0600) and are passed via `tools.cookieFileFor(platform)`.
 10. **Docker/local parity:** env vars read in `src/config.mjs` must be mirrored in `.env.example`, `README.md`, and `docker-compose.yml` when relevant.
+11. **Admins (`config.adminIds`) are exempt from user limits:** `getQuotaFor()` returns `{ unlimited: true, limit: null, remaining: Infinity, used: 0 }` without membership checks; link/callback handlers skip rate limiting, cooldown, maintenance, quota and forced-join; `JobQueue.enqueue({ skipQuota: true, skipUserLimit: true })` leaves `jobs.quota_day = NULL` (so `claimRefund` is a no-op). The global `maxQueueSize` cap still applies. Any new user-limit check must guard `!isAdmin(...)` / use these helpers, and admin texts must handle `unlimited` (`quota.admin_unlimited`, `stats.status_admin`).
 
 ## Callback data registry
 

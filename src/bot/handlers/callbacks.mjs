@@ -1,7 +1,7 @@
 import { PLATFORMS, buildCacheKey } from '../../core/platforms.mjs';
 import { getPendingRequest } from '../../core/requests.mjs';
 import { incrementUserRequests } from '../../core/users.mjs';
-import { getQuotaFor, safeAnswer, safeSend } from '../helpers.mjs';
+import { getQuotaFor, isAdmin, safeAnswer, safeSend } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
 import * as kb from '../keyboards.mjs';
 import { editMessageSafe, describeTelegramError } from '../../download/deliver.mjs';
@@ -38,7 +38,8 @@ async function handleGo(ctx, deps, reqId, mode) {
   }
 
   const s = deps.settings.all();
-  if (s.maintenanceMode) {
+  const admin = isAdmin(uid, deps);
+  if (s.maintenanceMode && !admin) {
     await safeAnswer(ctx, s.maintenanceMessage, { show_alert: true });
     return;
   }
@@ -52,7 +53,7 @@ async function handleGo(ctx, deps, reqId, mode) {
     return;
   }
 
-  if (quota.remaining <= 0) {
+  if (!admin && quota.remaining <= 0) {
     await safeAnswer(ctx, t(lang, 'quota.exhausted_alert'), { show_alert: true });
     if (quota.membership.chats.length > 0 && !quota.subscribed) {
       await safeSend(deps.bot, chatId, texts.joinPromptText(lang, { quota }), {
@@ -80,11 +81,13 @@ async function handleGo(ctx, deps, reqId, mode) {
       cacheKey,
       statusMessageId: messageId,
       quotaDay: quota.day,
-      quotaLimit: quota.limit,
+      quotaLimit: admin ? 0 : quota.limit,
       pendingRequestId: reqId,
       maxActivePerUser: Math.max(1, Number(s.maxActiveJobsPerUser) || 2),
       maxQueueSize: Math.max(10, Number(s.maxQueueSize) || 200),
       hasFreshCache,
+      skipQuota: admin,
+      skipUserLimit: admin,
     });
   } catch (err) {
     deps.logger.error('enqueue failed', { error: err.stack || err.message });

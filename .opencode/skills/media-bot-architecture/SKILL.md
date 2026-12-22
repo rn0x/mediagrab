@@ -15,14 +15,14 @@ safe-change recipes.
    admin-session middleware (admin + non-command message + session row) → handlers.
 2. **Link message** (`handlers/link.mjs`):
    - `extractUrls(text)` (1 URL per message; multiple → hint; unknown `/cmd` → hint).
-   - `RateLimiter.check(uid, {limit, windowMs:60s, cooldownMs})`; on failure `recordViolation` (5 violations / 10 min → 10 min temp block + admin alert).
-   - maintenance check → `resolveShareUrl(raw)` (known shorteners only, 6.5s budget, falls back to raw) → `analyzeLink(resolved)`.
-   - `getQuotaFor(uid)` (checks required chats via `Subscriptions`, caches 60s) → `createPendingRequest(..., ttl 15m)` → reply card with `linkCardKeyboard(reqId)`.
+   - `RateLimiter.check(uid, {limit, windowMs:60s, cooldownMs})` for non-admins; on failure `recordViolation` (5 violations / 10 min → 10 min temp block + admin alert).
+   - maintenance check (admins bypass) → `resolveShareUrl(raw)` (known shorteners only, 6.5s budget, falls back to raw) → `analyzeLink(resolved)`.
+   - `getQuotaFor(uid)` (checks required chats via `Subscriptions`, caches 60s; admins get `unlimited` without a membership check) → `createPendingRequest(..., ttl 15m)` → reply card with `linkCardKeyboard(reqId)`.
 3. **Button `go:<reqId>:<mode>`** (`handlers/callbacks.mjs`):
-   - Validate request ownership/expiry/used, maintenance, quota remaining.
+   - Validate request ownership/expiry/used, maintenance (admins bypass), quota remaining (admins bypass).
    - If quota exhausted and required chats exist & user not subscribed → send join prompt (`joinKeyboard(chats, reqId)`), user presses `chk:<reqId>` after joining.
    - `buildCacheKey(platform, canonicalUrl, mode, settings)` → `hasFreshCache = Boolean(cache.get(key))`.
-   - `queue.enqueue({...})` in ONE SQLite transaction: pending-request check → per-user active limit → queue size limit → quota check+increment → optional parent (in-flight dedupe → `waiting`) → insert job → mark pending request used.
+   - `queue.enqueue({...})` in ONE SQLite transaction: pending-request check → per-user active limit (skipped for admins) → queue size limit → quota check+increment (skipped for admins; `quota_day` NULL) → optional parent (in-flight dedupe → `waiting`) → insert job → mark pending request used.
    - Edit card → queued/waiting text; `incrementUserRequests`.
 4. **Worker** (`services/worker.mjs`): claim queued job → cache fast path (`_serveFromCache`: media, description follow-up, toggle keyboard) OR
    (audio mode) extract audio locally from fresh cached video entry (`cache.findVideoEntry`, requires `meta_json`) OR download plan

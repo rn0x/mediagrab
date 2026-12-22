@@ -6,6 +6,20 @@ export function isAdmin(userId, deps) {
 
 export async function getQuotaFor(userId, deps, { force = false } = {}) {
   const settings = deps.settings.all();
+  if (isAdmin(userId, deps)) {
+    // Admins have unlimited downloads: no daily quota, no cooldown/rate limit, no per-user active-job cap.
+    const info = getQuotaInfo({ db: deps.db, settings, userId, isSubscribed: false });
+    return {
+      ...info,
+      used: 0,
+      limit: null,
+      remaining: Infinity,
+      unlimited: true,
+      subscribed: false,
+      membership: { ok: true, missing: [], chats: deps.subscriptions.listChats() },
+      settings,
+    };
+  }
   let membership;
   try {
     membership = await deps.subscriptions.checkMembership(userId, { force });

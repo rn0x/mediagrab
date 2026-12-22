@@ -15,6 +15,7 @@ export function platformName(lang, platform) {
 }
 
 export function quotaLine(lang, quota) {
+  if (quota.unlimited) return t(lang, 'quota.admin_unlimited');
   return t(lang, 'quota.line', { used: quota.used, limit: quota.limit, remaining: quota.remaining });
 }
 
@@ -43,7 +44,7 @@ export function startText(lang, { firstName = '', quota, requiredChats = [], cac
     quotaLine(lang, quota),
     t(lang, 'start.cache_hint', { hours: cacheTtlHours }),
   ];
-  if (requiredChats.length > 0) {
+  if (requiredChats.length > 0 && !quota.unlimited) {
     lines.push(
       '',
       t(lang, 'start.required_title', { sub: quota.settings?.subscribedDailyQuota ?? '' }),
@@ -97,7 +98,8 @@ export function joinPromptText(lang, { quota }) {
 export function userStatsText(lang, { user, quota, timezone }) {
   const usernamePart = user.username ? t(lang, 'stats.username_part', { username: escapeHtml(user.username) }) : '';
   let statusKey = 'stats.status_free';
-  if (quota.subscribed) statusKey = 'stats.status_subscribed';
+  if (quota.unlimited) statusKey = 'stats.status_admin';
+  else if (quota.subscribed) statusKey = 'stats.status_subscribed';
   else if (quota.membership?.chats?.length > 0) statusKey = 'stats.status_not_subscribed';
   return [
     t(lang, 'stats.title'),
@@ -510,12 +512,14 @@ export function adminUserInfoText(lang, { user, quota, jobs, timezone }) {
     }),
     t(lang, 'admin.cmd.info_blocked', { status: yesNo(lang, !user.is_blocked), reason: blockedReason }),
     '',
-    t(lang, 'admin.cmd.info_quota', {
-      used: quota.used,
-      limit: quota.limit,
-      remaining: quota.remaining,
-      subscribed: quota.subscribed ? t(lang, 'admin.cmd.info_subscribed') : '',
-    }),
+    quota.unlimited
+      ? t(lang, 'quota.admin_unlimited')
+      : t(lang, 'admin.cmd.info_quota', {
+          used: quota.used,
+          limit: quota.limit,
+          remaining: quota.remaining,
+          subscribed: quota.subscribed ? t(lang, 'admin.cmd.info_subscribed') : '',
+        }),
     t(lang, 'admin.cmd.info_activity', {
       requests: formatNumber(user.requests_count),
       downloads: formatNumber(user.downloads_count),

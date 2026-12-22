@@ -29,6 +29,8 @@ export class JobQueue extends EventEmitter {
     maxActivePerUser = 2,
     maxQueueSize = 200,
     hasFreshCache = false,
+    skipQuota = false,
+    skipUserLimit = false,
     now = Date.now(),
   }) {
     let result;
@@ -41,12 +43,14 @@ export class JobQueue extends EventEmitter {
           if (req.expires_at <= now) return { ok: false, reason: 'pending_expired' };
         }
 
-        const activeUser = this.db.get(
-          "SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND status IN ('queued','processing','waiting')",
-          userId,
-        ).c;
-        if (activeUser >= maxActivePerUser) {
-          return { ok: false, reason: 'user_limit', active: activeUser, limit: maxActivePerUser };
+        if (!skipUserLimit) {
+          const activeUser = this.db.get(
+            "SELECT COUNT(*) AS c FROM jobs WHERE user_id = ? AND status IN ('queued','processing','waiting')",
+            userId,
+          ).c;
+          if (activeUser >= maxActivePerUser) {
+            return { ok: false, reason: 'user_limit', active: activeUser, limit: maxActivePerUser };
+          }
         }
 
         const queueSize = this.db.get(
@@ -56,17 +60,19 @@ export class JobQueue extends EventEmitter {
           return { ok: false, reason: 'queue_full', queueSize, limit: maxQueueSize };
         }
 
-        const used = this.db.get('SELECT used FROM quota_usage WHERE user_id = ? AND day = ?', userId, quotaDay)?.used || 0;
-        if (used >= quotaLimit) {
-          return { ok: false, reason: 'quota', used, limit: quotaLimit };
-        }
+        if (!skipQuota) {
+          const used = this.db.get('SELECT used FROM quota_usage WHERE user_id = ? AND day = ?', userId, quotaDay)?.used || 0;
+          if (used >= quotaLimit) {
+            return { ok: false, reason: 'quota', used, limit: quotaLimit };
+          }
 
-        this.db.run(
-          `INSERT INTO quota_usage (user_id, day, used) VALUES (?, ?, 1)
-           ON CONFLICT(user_id, day) DO UPDATE SET used = used + 1`,
-          userId,
-          quotaDay,
-        );
+          this.db.run(
+            `INSERT INTO quota_usage (user_id, day, used) VALUES (?, ?, 1)
+             ON CONFLICT(user_id, day) DO UPDATE SET used = used + 1`,
+            userId,
+            quotaDay,
+          );
+        }
 
         let parentJobId = null;
         let status = 'queued';
@@ -95,7 +101,7 @@ export class JobQueue extends EventEmitter {
           mode,
           cacheKey,
           parentJobId,
-          quotaDay,
+          skipQuota ? null : quotaDay,
           statusMessageId,
           now,
           now,

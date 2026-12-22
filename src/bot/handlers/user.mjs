@@ -22,9 +22,10 @@ export async function buildUserStats(ctx, deps) {
 
 export async function showUserMenu(ctx, deps, { edit = false } = {}) {
   const { text, lang } = await buildUserStats(ctx, deps);
+  const admin = isAdmin(ctx.from.id, deps);
   const keyboard = kb.mainMenuKeyboard(lang, {
-    isAdmin: isAdmin(ctx.from.id, deps),
-    requiredChats: deps.subscriptions.listChats(),
+    isAdmin: admin,
+    requiredChats: admin ? [] : deps.subscriptions.listChats(),
   });
   if (edit && ctx.callbackQuery?.message) {
     await editMessageSafe(deps.bot, ctx.callbackQuery.message.chat.id, ctx.callbackQuery.message.message_id, text, {
@@ -39,7 +40,8 @@ export async function showStartPanel(ctx, deps, { edit = false } = {}) {
   const lang = ctx.lang;
   const quota = await getQuotaFor(ctx.from.id, deps);
   const settings = deps.settings.all();
-  const requiredChats = deps.subscriptions.listChats();
+  const admin = isAdmin(ctx.from.id, deps);
+  const requiredChats = admin ? [] : deps.subscriptions.listChats();
   const text = texts.startText(lang, {
     firstName: ctx.from.first_name || '',
     quota,
@@ -47,7 +49,7 @@ export async function showStartPanel(ctx, deps, { edit = false } = {}) {
     cacheTtlHours: settings.cacheTtlHours,
   });
   const keyboard = kb.mainMenuKeyboard(lang, {
-    isAdmin: isAdmin(ctx.from.id, deps),
+    isAdmin: admin,
     requiredChats,
   });
   if (edit && ctx.callbackQuery?.message) {

@@ -16,6 +16,7 @@ description: "Guidelines and registries for the Arabic Telegram bot UX: grammY h
 - **Long work never blocks callbacks**: grammY processes updates sequentially, so tool updates and broadcasts are started as detached promises after answering the callback.
 - Callback data limit is 64 bytes; use compact prefixes (`go:`, `no:`, `chk:`, `ad:`) and short random ids (`randomId(6)` ≈ 8 chars base64url).
 - Admin identity: `config.adminIds` only (no DB admins table). Non-admin callbacks to `ad:*` are answered "غير مصرح." and ignored.
+- Admin exemptions: `getQuotaFor()` returns an `unlimited` quota for admins (no membership checks); link/callback flows skip rate limiting, cooldown, maintenance mode, quota exhaustion, forced-join prompts and per-user active job limits. `JobQueue.enqueue()` receives `skipQuota: true, skipUserLimit: true`; global queue capacity still applies. Admin status texts use `quota.admin_unlimited` and `stats.status_admin`, and start/menu keyboards hide required channels for admins.
 
 ## Handler registration order (`src/bot/bot.mjs`)
 

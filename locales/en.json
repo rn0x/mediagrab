@@ -435,5 +435,7 @@
   "admin.broadcast.publishing": "Publishing the broadcast to {count} user(s)...",
   "admin.broadcast.cancelled_alert": "Broadcast cancelled.",
   "description.header": "Description",
-  "job.extracting_audio": "Extracting audio from the video..."
+  "job.extracting_audio": "Extracting audio from the video...",
+  "quota.admin_unlimited": "Account: admin — unlimited downloads",
+  "stats.status_admin": "Administrator (unlimited)"
 }

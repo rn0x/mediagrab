@@ -435,5 +435,7 @@
   "admin.broadcast.publishing": "Публикация рассылки для {count} пользователей...",
   "admin.broadcast.cancelled_alert": "Рассылка отменена.",
   "description.header": "Описание",
-  "job.extracting_audio": "Извлечение аудио из видео..."
+  "job.extracting_audio": "Извлечение аудио из видео...",
+  "quota.admin_unlimited": "Аккаунт: администратор — без ограничений",
+  "stats.status_admin": "Администратор (без ограничений)"
 }

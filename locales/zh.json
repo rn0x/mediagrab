@@ -435,5 +435,7 @@
   "admin.broadcast.publishing": "正在向 {count} 位用户发布广播...",
   "admin.broadcast.cancelled_alert": "广播已取消。",
   "description.header": "描述",
-  "job.extracting_audio": "正在从视频中提取音频..."
+  "job.extracting_audio": "正在从视频中提取音频...",
+  "quota.admin_unlimited": "账户：管理员 — 下载无限制",
+  "stats.status_admin": "管理员（无限制）"
 }

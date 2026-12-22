@@ -1,7 +1,7 @@
 import { extractUrls, resolveShareUrl, analyzeLink } from '../../core/platforms.mjs';
 import { createPendingRequest } from '../../core/requests.mjs';
 import { getQuotaInfo } from '../../core/quota.mjs';
-import { getQuotaFor, safeReply, safeSend } from '../helpers.mjs';
+import { getQuotaFor, isAdmin, safeReply, safeSend } from '../helpers.mjs';
 import * as texts from '../texts.mjs';
 import * as kb from '../keyboards.mjs';
 import { escapeHtml } from '../../util/format.mjs';
@@ -29,41 +29,45 @@ export function registerLinkHandler(bot, deps) {
     }
 
     const settings = deps.settings.all();
-    const limit = deps.limiter.check(uid, {
-      limit: Math.max(1, Number(settings.rateLimitPerMinute) || 6),
-      windowMs: 60_000,
-      cooldownMs: Math.max(0, Number(settings.cooldownSeconds) || 0) * 1000,
-    });
-    if (!limit.allowed) {
-      if (limit.reason === 'cooldown') {
-        await safeReply(ctx, t(lang, 'link.cooldown', { seconds: Math.max(1, Math.ceil(limit.retryAfterMs / 1000)) }));
+    const admin = isAdmin(uid, deps);
+    // Admins are exempt from user quotas, cooldowns, flood limits and maintenance mode.
+    if (!admin) {
+      const limit = deps.limiter.check(uid, {
+        limit: Math.max(1, Number(settings.rateLimitPerMinute) || 6),
+        windowMs: 60_000,
+        cooldownMs: Math.max(0, Number(settings.cooldownSeconds) || 0) * 1000,
+      });
+      if (!limit.allowed) {
+        if (limit.reason === 'cooldown') {
+          await safeReply(ctx, t(lang, 'link.cooldown', { seconds: Math.max(1, Math.ceil(limit.retryAfterMs / 1000)) }));
+          return;
+        }
+        const violation = deps.limiter.recordViolation(uid);
+        if (violation.blocked) {
+          const minutes = Math.round(violation.blockMs / 60000);
+          await safeReply(ctx, t(lang, 'link.temp_blocked', { minutes }));
+          await deps.notifier.sendLocalized((adminLang) =>
+            [
+              t(adminLang, 'admin.notify.auto_block_title'),
+              t(adminLang, 'admin.notify.auto_block_body', {
+                userId: uid,
+                username: ctx.from.username
+                  ? t(adminLang, 'admin.notify.username_part', { username: escapeHtml(ctx.from.username) })
+                  : '',
+                limit: settings.rateLimitPerMinute,
+              }),
+            ].join('\n'),
+          );
+        } else {
+          await safeReply(ctx, t(lang, 'link.rate_limited', { seconds: Math.max(1, Math.ceil(limit.retryAfterMs / 1000)) }));
+        }
         return;
       }
-      const violation = deps.limiter.recordViolation(uid);
-      if (violation.blocked) {
-        const minutes = Math.round(violation.blockMs / 60000);
-        await safeReply(ctx, t(lang, 'link.temp_blocked', { minutes }));
-        await deps.notifier.sendLocalized((adminLang) =>
-          [
-            t(adminLang, 'admin.notify.auto_block_title'),
-            t(adminLang, 'admin.notify.auto_block_body', {
-              userId: uid,
-              username: ctx.from.username
-                ? t(adminLang, 'admin.notify.username_part', { username: escapeHtml(ctx.from.username) })
-                : '',
-              limit: settings.rateLimitPerMinute,
-            }),
-          ].join('\n'),
-        );
-      } else {
-        await safeReply(ctx, t(lang, 'link.rate_limited', { seconds: Math.max(1, Math.ceil(limit.retryAfterMs / 1000)) }));
-      }
-      return;
-    }
 
-    if (settings.maintenanceMode) {
-      await safeReply(ctx, escapeHtml(settings.maintenanceMessage));
-      return;
+      if (settings.maintenanceMode) {
+        await safeReply(ctx, escapeHtml(settings.maintenanceMessage));
+        return;
+      }
     }
 
     await ctx.replyWithChatAction('typing').catch(() => {});
