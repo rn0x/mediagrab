@@ -52,7 +52,6 @@ export function startText(lang, { firstName = '', quota, requiredChats = [], cac
     for (const chat of requiredChats) {
       lines.push(`• ${escapeHtml(chat.title || chat.username || String(chat.chat_id))}`);
     }
-    if (!quota.subscribed) lines.push(t(lang, 'start.required_footer'));
   }
   return lines.join('\n');
 }
