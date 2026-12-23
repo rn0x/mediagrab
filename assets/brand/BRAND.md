@@ -19,9 +19,11 @@ YouTube, TikTok, Instagram, Facebook, Pinterest, Snapchat, X and 1000+ sites —
 | `assets/brand/profile.png` | 1024×1024 (transparent rounded square) | Telegram/Discord/GitHub org avatar, app icon |
 | `assets/brand/banner.png` | 1280×640 | GitHub Social Preview + README hero banner |
 | `assets/brand/features.png` | 1600×1080 | Feature overview poster for README/docs/social posts |
+| `assets/brand/description.jpg` | 640×360 | Telegram bot "What can this bot do?" description photo (BotFather → Edit Description Picture) |
 | `assets/brand/src/logo.svg` | vector | Source of the icon (editable SVG) |
 | `assets/brand/src/banner.html` | — | Source layout for the banner (rendered with headless Chrome) |
 | `assets/brand/src/features.html` | — | Source layout for the feature poster |
+| `assets/brand/src/description.html` | — | Source layout for the 640×360 description photo |
 
 The sources are self-contained (no external fonts/CDNs). To re-render after editing:
 
@@ -40,6 +42,10 @@ $ud = Join-Path $env:TEMP "mediagrab-chrome-profile"
 & $chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 `
   --window-size=1600,1080 --user-data-dir="$ud" `
   --screenshot="$PWD\assets\brand\features.png" "file:///$((Resolve-Path assets\brand\src\features.html).Path -replace '\\','/')"
+# Description photo (640×360; export/convert to JPG for BotFather)
+& $chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 `
+  --window-size=640,360 --user-data-dir="$ud" `
+  --screenshot="$PWD\assets\brand\description.png" "file:///$((Resolve-Path assets\brand\src\description.html).Path -replace '\\','/')"
 ```
 
 ## Colours

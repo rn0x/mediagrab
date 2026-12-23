@@ -363,7 +363,8 @@ AGENTS.md                   دليل تطوير للوكلاء/المساهمي�
 | أيقونة / صورة حساب | `assets/brand/profile.png` (1024×1024) | صورة البوت/الحساب على تلغرام وجيتهب |
 | غلاف / Social Preview | `assets/brand/banner.png` (1280×640) | أعلى README وصورة المعاينة على GitHub |
 | صورة المميزات | `assets/brand/features.png` (1600×1080) | عرض احترافي لمميزات البوت في README والمنشورات |
-| المصادر | `assets/brand/src/logo.svg`, `banner.html`, `features.html` | قابلة للتعديل وإعادة التصدير عبر Chrome Headless |
+| صورة وصف البوت | `assets/brand/description.jpg` (640×360) | تُرفع من BotFather ← Edit Description Picture (تظهر في «What can this bot do?») |
+| المصادر | `assets/brand/src/logo.svg`, `banner.html`, `features.html`, `description.html` | قابلة للتعديل وإعادة التصدير عبر Chrome Headless |
 
 - دليل الهوية الكامل (الألوان، الخطوط، قواعد الاستخدام، أوامر إعادة التصدير): [`assets/brand/BRAND.md`](assets/brand/BRAND.md).
 - الألوان الأساسية: Midnight `#070B1C` • Violet `#7C5CFF` • Cyan `#22D3EE` • Amber `#FFB454` → Coral `#FF674D`.

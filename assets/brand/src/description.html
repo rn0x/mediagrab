@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 640px; height: 360px; overflow: hidden; background: #060A1B; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #F4F6FF; -webkit-font-smoothing: antialiased; }
+  .canvas {
+    position: relative; width: 640px; height: 360px; overflow: hidden;
+    background:
+      radial-gradient(520px 360px at 4% -8%, rgba(124, 92, 255, .50), transparent 64%),
+      radial-gradient(460px 340px at 104% 106%, rgba(34, 211, 238, .32), transparent 64%),
+      radial-gradient(300px 240px at 68% 44%, rgba(255, 138, 76, .14), transparent 72%),
+      linear-gradient(135deg, #070B1C 0%, #0B1130 50%, #111845 100%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(circle at 55% 45%, #000 16%, transparent 82%);
+    mask-image: radial-gradient(circle at 55% 45%, #000 16%, transparent 82%);
+  }
+  .left { position: absolute; left: 32px; top: 27px; width: 405px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px 5px 9px; border-radius: 999px;
+    background: rgba(124, 92, 255, .14); border: 1px solid rgba(154, 130, 255, .40);
+    color: #CFC8FF; font-size: 9.5px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase;
+  }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #22D3EE; box-shadow: 0 0 8px #22D3EE; }
+  .headline { margin-top: 12px; font-size: 39px; font-weight: 800; letter-spacing: -1.8px; line-height: 1.03; }
+  .headline .a { color: #FFFFFF; }
+  .headline .b {
+    background: linear-gradient(95deg, #A78BFA 0%, #6C8CFF 42%, #22D3EE 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { margin-top: 11px; font-size: 14px; line-height: 1.45; color: #B7C3E8; font-weight: 500; max-width: 400px; }
+  .sub b { color: #E7ECFF; font-weight: 650; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; width: 392px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px 4px 7px; border-radius: 999px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    font-size: 10px; color: #DCE3F8; font-weight: 650; letter-spacing: .1px;
+  }
+  .chip i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .yt i { background: #FF4D4D; } .tt i { background: #22D3EE; } .ig i { background: #F472B6; }
+  .fb i { background: #60A5FA; } .pin i { background: #FB7185; } .snap i { background: #FDE047; } .x i { background: #E5E7EB; }
+  .foot {
+    position: absolute; left: 32px; bottom: 20px; display: flex; align-items: center; gap: 7px;
+    color: #9AA7CF; font-size: 10.5px; font-weight: 600; letter-spacing: .15px;
+  }
+  .foot .bar { width: 16px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #7C5CFF, #22D3EE); }
+  .foot b { color: #DDE4FF; font-weight: 700; }
+
+  .halo {
+    position: absolute; left: 430px; top: 48px; width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 48%, rgba(124, 92, 255, .58), rgba(34, 211, 238, .18) 46%, transparent 68%);
+    filter: blur(12px);
+  }
+  .orbit { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,.10); }
+  .orbit.o1 { left: 420px; top: 38px; width: 240px; height: 240px; }
+  .orbit.o2 { left: 444px; top: 62px; width: 192px; height: 192px; border-color: rgba(255,255,255,.055); border-style: dashed; }
+  .hero {
+    position: absolute; left: 462px; top: 80px; width: 156px; height: 156px; border-radius: 38px;
+    filter: drop-shadow(0 18px 34px rgba(7, 10, 36, .72)) drop-shadow(0 0 26px rgba(110, 90, 255, .34));
+  }
+  .badge {
+    position: absolute; display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 9px; border-radius: 10px;
+    background: rgba(13, 19, 48, .80); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 9px 20px rgba(2, 6, 23, .5), inset 0 1px 0 rgba(255,255,255,.07);
+    font-size: 9.5px; font-weight: 650; color: #E7EBFF; white-space: nowrap;
+  }
+  .badge i { width: 5px; height: 5px; border-radius: 50%; background: #22D3EE; box-shadow: 0 0 6px #22D3EE; }
+  .b1 { left: 468px; top: 40px; }
+  .b2 { right: 14px; top: 250px; }
+  .b2 i { background: #FFB454; box-shadow: 0 0 6px #FFB454; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="grid"></div>
+  <div class="left">
+    <div class="pill"><span class="dot"></span> Video · Photo · Audio Downloader</div>
+    <div class="headline"><span class="a">Download Videos,</span><br><span class="b">Photos &amp; Audio</span></div>
+    <div class="sub">From <b>YouTube, TikTok, Instagram, Snapchat, X</b> and <b>1000+ sites</b>. Send one link, pick your format, get the file instantly.</div>
+    <div class="chips">
+      <span class="chip yt"><i></i>YouTube</span>
+      <span class="chip tt"><i></i>TikTok</span>
+      <span class="chip ig"><i></i>Instagram</span>
+      <span class="chip fb"><i></i>Facebook</span>
+      <span class="chip pin"><i></i>Pinterest</span>
+      <span class="chip snap"><i></i>Snapchat</span>
+      <span class="chip x"><i></i>X</span>
+    </div>
+  </div>
+
+  <div class="halo"></div>
+  <div class="orbit o1"></div>
+  <div class="orbit o2"></div>
+  <img class="hero" src="../profile.png" alt="">
+
+  <div class="badge b1"><i></i>Fast downloads</div>
+  <div class="badge b2"><i></i>HD quality · Free daily</div>
+
+  <div class="foot"><span class="bar"></span><b>1000+ sites</b> · Video · Photos · Audio · Albums</div>
+</div>
+</body>
+</html>
