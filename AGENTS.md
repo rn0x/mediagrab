@@ -34,7 +34,7 @@ bootstrap/update `gallery-dl` in a venv. Docker: `docker compose up -d --build`.
 | Scheduler | `src/services/scheduler.mjs` | Heartbeat file, periodic cleanup, tool update ticks |
 | Tools | `src/tools/manager.mjs` | Resolves binaries, bootstraps, checks/updates yt-dlp, gallery-dl, Deno, FFmpeg |
 | i18n | `src/i18n/index.mjs`, `locales/ar.json`, `en.json`, `ru.json`, `zh.json` | Flat-key catalogs with `_meta`; English is the fallback/default language (`FALLBACK_LANG='en'`, `defaultLanguage()==='en'`); `t(lang, key, vars)`; per-user `users.language` (migration v2); `ctx.lang`, `worker._lang(job)`, `Notifier.sendLocalized` |
-| Bot | `src/bot/bot.mjs`, `helpers.mjs`, `texts.mjs`, `keyboards.mjs`, `notify.mjs`, `handlers/*` | grammY, localized UI (`texts.*(lang, ...)`, `keyboards.*(lang, ...)`), long polling, private-only middleware; `setBotProfile()` keeps Telegram short description/description in clean English (synced for all locales on boot) |
+| Bot | `src/bot/bot.mjs`, `helpers.mjs`, `texts.mjs`, `keyboards.mjs`, `notify.mjs`, `handlers/*` | grammY, localized UI (`texts.*(lang, ...)`, `keyboards.*(lang, ...)`), long polling, private-only middleware; `setBotProfile()` keeps Telegram name/short description/description SEO-focused, brand-free and synced for all locales on boot |
 | Ops | `Dockerfile`, `docker-compose.yml`, `scripts/*`, `docs/COOKIES.md`, `README.md` | Docker image pins tool versions; docs are Arabic |
 
 ## Non-negotiable invariants

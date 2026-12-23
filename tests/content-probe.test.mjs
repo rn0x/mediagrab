@@ -17,7 +17,7 @@ import {
 } from '../src/download/snapchat.mjs';
 import { selectDownloadFailure } from '../src/download/dispatcher.mjs';
 import { audioAvailability } from '../src/services/worker.mjs';
-import { setBotProfile, BOT_DESCRIPTION, BOT_SHORT_DESCRIPTION } from '../src/bot/bot.mjs';
+import { setBotProfile, BOT_NAME, BOT_DESCRIPTION, BOT_SHORT_DESCRIPTION } from '../src/bot/bot.mjs';
 import * as texts from '../src/bot/texts.mjs';
 import * as kb from '../src/bot/keyboards.mjs';
 
@@ -344,36 +344,49 @@ test('audioAvailability uses probed codecs to hide useless audio toggles', () =>
   assert.equal(audioAvailability([{ kind: 'audio' }, { kind: 'video', audioCodec: null }]), true);
 });
 
-test('setBotProfile syncs clean English profile texts for default and every locale', async () => {
+test('setBotProfile syncs SEO name, short description and description for default and every locale', async () => {
   const calls = [];
   const warnings = [];
   const api = {
+    setMyName: async (...args) => calls.push(['name', ...args]),
     setMyShortDescription: async (...args) => calls.push(['short', ...args]),
     setMyDescription: async (...args) => calls.push(['desc', ...args]),
   };
   await setBotProfile({ api }, { warn: (msg, meta) => warnings.push({ msg, meta }) });
   assert.equal(warnings.length, 0);
 
+  const names = calls.filter((c) => c[0] === 'name');
   const shorts = calls.filter((c) => c[0] === 'short');
   const descs = calls.filter((c) => c[0] === 'desc');
+  assert.ok(names.length >= 5, 'default + ar/en/ru/zh');
   assert.ok(shorts.length >= 5, 'default + ar/en/ru/zh');
   assert.ok(descs.length >= 5);
+  assert.equal(names[0][1], BOT_NAME);
+  assert.equal(names[0][2], undefined, 'first call sets the default profile text');
   assert.equal(shorts[0][1], BOT_SHORT_DESCRIPTION);
-  assert.equal(shorts[0][2], undefined, 'first call sets the default profile text');
   assert.equal(descs[0][1], BOT_DESCRIPTION);
+  assert.ok(names.some((c) => c[2]?.language_code === 'ar'));
   assert.ok(shorts.some((c) => c[2]?.language_code === 'ar'));
   assert.ok(descs.some((c) => c[2]?.language_code === 'en'));
+  for (const c of names) assert.equal(c[1], BOT_NAME);
   for (const c of shorts) assert.equal(c[1], BOT_SHORT_DESCRIPTION);
   for (const c of descs) assert.equal(c[1], BOT_DESCRIPTION);
-  assert.equal(/(GrabNest|MediaGrab)/i.test(`${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
-  assert.equal(/[\p{Extended_Pictographic}]/u.test(`${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
-  assert.match(BOT_DESCRIPTION, /Smart content detection/);
+  assert.equal(/(GrabNest|MediaGrab)/i.test(`${BOT_NAME}\n${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
+  assert.equal(/[\p{Extended_Pictographic}]/u.test(`${BOT_NAME}\n${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
+  assert.ok(BOT_NAME.length <= 64);
+  assert.ok(BOT_SHORT_DESCRIPTION.length <= 120);
+  assert.ok(BOT_DESCRIPTION.length <= 512);
+  assert.match(BOT_NAME, /Downloader/);
+  assert.match(BOT_NAME, /YouTube/);
+  assert.match(BOT_DESCRIPTION, /How to use/);
+  assert.match(BOT_DESCRIPTION, /بوت تحميل/);
 
   // Profile sync failures are logged, never thrown into startup.
   const warned = [];
   await setBotProfile(
     {
       api: {
+        setMyName: async () => {},
         setMyShortDescription: async () => {
           throw new Error('api down');
         },
