@@ -9,7 +9,8 @@ import { Stats } from '../src/core/stats.mjs';
 import { MediaCache } from '../src/core/cache.mjs';
 import { JobQueue } from '../src/core/queue.mjs';
 import { upsertUser, getUser } from '../src/core/users.mjs';
-import { WorkerService } from '../src/services/worker.mjs';
+import { WorkerService, retryDelayMs } from '../src/services/worker.mjs';
+import { buildYtDlpArgs } from '../src/download/ytdlp.mjs';
 
 const silentLogger = { info() {}, warn() {}, error() {}, debug() {}, child() { return silentLogger; } };
 
@@ -160,4 +161,32 @@ test('worker serves cached media via file_id, counts stats and serves duplicate 
   assert.equal(pinterest.bytes, 0); // cache hits do not add downloaded bytes
 
   await fsp.rm(tmp, { recursive: true, force: true });
+});
+
+test('RATE_LIMITED retries back off in minutes while generic errors stay short', () => {
+  assert.equal(retryDelayMs('RATE_LIMITED', 1), 60_000);
+  assert.equal(retryDelayMs('RATE_LIMITED', 2), 120_000);
+  assert.equal(retryDelayMs('RATE_LIMITED', 9), 600_000);
+  assert.equal(retryDelayMs('TIMEOUT', 1), 5_000);
+  assert.equal(retryDelayMs('TIMEOUT', 2), 10_000);
+  assert.equal(retryDelayMs('NETWORK', 5), 60_000);
+});
+
+test('yt-dlp args pace HTTP/extractor retries to survive YouTube 429 windows', () => {
+  const args = buildYtDlpArgs({
+    url: 'https://www.youtube.com/watch?v=-mMdYbAemXc',
+    platform: 'youtube',
+    workDir: '/tmp/work',
+    mode: 'video',
+    height: 1080,
+    settings: { maxVideoHeight: 1080, concurrentFragments: 4 },
+    tools: { cookieFileFor: () => '/data/cookies/youtube.txt' },
+    config: { potProviderUrl: 'http://pot-provider:4416' },
+  });
+  const at = (flag) => args[args.indexOf(flag) + 1];
+  assert.equal(at('--extractor-retries'), '3');
+  assert.equal(args.filter((a) => a === '--retry-sleep').length, 2);
+  assert.ok(args.includes('http:exp=2:20'));
+  assert.ok(args.includes('extractor:exp=5:30'));
+  assert.ok(args.includes('youtubepot-bgutilhttp:base_url=http://pot-provider:4416'));
 });

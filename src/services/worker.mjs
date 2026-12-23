@@ -41,6 +41,19 @@ export function countKinds(items) {
   return counts;
 }
 
+/**
+ * Retry cooldown before re-queuing a failed job.
+ * Platform rate limits (HTTP 429) last for minutes, so retrying within seconds
+ * only hits the same throttle window; give them a much longer backoff.
+ */
+export function retryDelayMs(code, attempts) {
+  const n = Math.max(1, Number(attempts) || 1);
+  if (code === 'RATE_LIMITED') {
+    return Math.min(10 * 60_000, 60_000 * 2 ** (n - 1));
+  }
+  return Math.min(60_000, 5000 * 2 ** (n - 1));
+}
+
 export function deriveMediaType(items) {
   if (!items || items.length === 0) return 'document';
   if (items.length === 1) return items[0].kind;
@@ -665,7 +678,7 @@ export class WorkerService {
       }
 
       if (appErr.retryable && job.attempts < job.max_attempts) {
-        const delayMs = Math.min(60_000, 5000 * 2 ** Math.max(0, job.attempts - 1));
+        const delayMs = retryDelayMs(appErr.code, job.attempts);
         this.queue.scheduleRetry(job.id, {
           code: appErr.code,
           type: appErr.type,

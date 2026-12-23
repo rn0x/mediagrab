@@ -59,7 +59,7 @@ If product requirements change, cap items via `maxAlbumItems` + gallery-dl `--ra
 ## Tool flags that matter (do not regress)
 
 **yt-dlp** (`buildYtDlpArgs`):
-- `--ignore-config --no-playlist --newline --no-colors --no-mtime --socket-timeout 20 --retries 3 --fragment-retries 3 --extractor-retries 2`
+- `--ignore-config --no-playlist --newline --no-colors --no-mtime --socket-timeout 20 --retries 3 --retry-sleep http:exp=2:20 --fragment-retries 3 --extractor-retries 3 --retry-sleep extractor:exp=5:30` (slows retries so HTTP 429 throttle windows can clear)
 - `-N <concurrentFragments>` (default 4) for HLS/DASH fragments; optional aria2c (`useAria2` setting + binary present) with `--downloader aria2c --downloader dash,m3u8:native --downloader-args "aria2c:-x 8 -s 8 -k 1M --max-tries=3 --retry-wait=2"`.
 - Video selector (prefers Telegram-friendly H.264/AAC MP4, height-capped):
   `bv*[height<=H][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=H][ext=mp4]+ba[ext=m4a]/bv*[height<=H]+ba/b[height<=H]/b`
