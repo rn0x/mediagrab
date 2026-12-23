@@ -59,6 +59,52 @@ test('recordSuccess updates user, platform and daily aggregates', () => {
   assert.equal(agg.today.bytes, 5000);
 });
 
+test('publicTotals returns lightweight aggregate counters for /start statistics', () => {
+  const { db, stats } = setupStats();
+  upsertUser(db, from, tz, now);
+  upsertUser(db, { ...from, id: 77, username: 'second' }, tz, now);
+  db.run('UPDATE users SET requests_count = 3 WHERE id = 42');
+  db.run('UPDATE users SET requests_count = 2 WHERE id = 77');
+  stats.recordSuccess({
+    job: { user_id: 42, platform: 'youtube' },
+    counts: { videos: 1, photos: 0, audios: 0 },
+    itemCount: 1,
+    totalBytes: 2048,
+    day: stats.today(),
+    now,
+  });
+  stats.recordSuccess({
+    job: { user_id: 77, platform: 'instagram' },
+    counts: { videos: 0, photos: 4, audios: 1 },
+    itemCount: 5,
+    totalBytes: 8192,
+    day: stats.today(),
+    now: now + 1000,
+  });
+  const totals = stats.publicTotals();
+  assert.equal(totals.users, 2);
+  assert.equal(totals.requests, 5);
+  assert.equal(totals.downloads, 2);
+  assert.equal(totals.videos, 1);
+  assert.equal(totals.photos, 4);
+  assert.equal(totals.audios, 1);
+  assert.equal(totals.items, 6);
+  assert.equal(totals.bytes, 10240);
+
+  // Empty database still returns zeroed counters instead of nulls.
+  const empty = setupStats();
+  assert.deepEqual({ ...empty.stats.publicTotals() }, {
+    users: 0,
+    requests: 0,
+    downloads: 0,
+    videos: 0,
+    photos: 0,
+    audios: 0,
+    items: 0,
+    bytes: 0,
+  });
+});
+
 test('recordFailure and error logging update failure counters', () => {
   const { db, stats } = setupStats();
   upsertUser(db, from, tz, now);

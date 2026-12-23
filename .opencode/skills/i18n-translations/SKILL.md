@@ -10,19 +10,19 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
 - One JSON file per language in `locales/` (e.g. `locales/ar.json`, `en.json`, `ru.json`, `zh.json`). The loader
   (`src/i18n/index.mjs`) auto-discovers every `*.json` file at startup — dropping a new file in is all that is needed
   (restart required; Docker image copies `locales/`).
-- Each file has `_meta`: `{ "code": "en", "name": "English", "nativeName": "English", "flag": "🇬🇧", "rtl": false, "order": 2 }`.
-  `code` must match the filename and the key in `users.language` (lowercase, 2-8 letters).
+- Each file has `_meta`: `{ "code": "en", "name": "English", "nativeName": "English", "flag": "🇬🇧", "rtl": false, "order": 1 }`.
+  `code` must match the filename and the key in `users.language` (lowercase, 2-8 letters). English has `order: 1` and Arabic `order: 2`.
 - All other keys are **flat strings** with dot prefixes: `buttons.*`, `commands.*`, `common.*`, `start.*`, `quota.*`, `language.*`, `link.*`,
   `mode.*`, `stats.*`, `job.*`, `caption.*`, `errors.<ERROR_CODE>`, `toolsupd.*`, `tools.note.*`, `settings.<settingKey>.label|hint`,
   `settings.vals.*`, `settings.errors.*`, `admin.*`, `commands.*`, `common.*`, `platforms.<id>`.
 - Placeholders are `{name}` and MUST be identical across translations (`tests/i18n.test.mjs` enforces key + placeholder parity).
 - HTML is allowed (`<b>`, `<code>`, `<i>`) because messages are sent with `parse_mode: 'HTML'`. Values coming from users/platforms
   are escaped by the caller *before* interpolation; translations themselves must not add unescaped dynamic HTML.
-- Shipped languages: `ar` (RTL, default fallback), `en`, `ru`, `zh`.
+- Shipped languages: `en` (default/fallback), `ar` (RTL), `ru`, `zh`.
 
 ## Runtime API (`src/i18n/index.mjs`)
 
-- `t(lang, key, vars?)` → translated string. Normalizes variants (`en-US` → `en`, `zh-Hans` → `zh`), falls back to Arabic,
+- `t(lang, key, vars?)` → translated string. Normalizes variants (`en-US` → `en`, `zh-Hans` → `zh`), falls back to English (`FALLBACK_LANG = 'en'`),
   then returns the key unchanged if missing.
 - `normalizeLanguage(code)` / `isSupportedLanguage(code)` / `detectLanguageFromTelegram(language_code)`.
 - `availableLanguages()` (sorted by `order`), `languageCodes()`, `defaultLanguage()`, `getLanguageMeta(code)`, `getMessages(lang)`.
@@ -32,15 +32,15 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
 
 1. **Per-user preference**: `users.language` (column added in DB migration v2).
 2. **New users**: `upsertUser(..., { defaultLanguage, autoDetect })` uses `from.language_code` when it maps to a supported
-   locale and `autoDetectLanguage` setting is true; otherwise `defaultLanguage` setting (default `ar`). Existing users' language
+   locale and `autoDetectLanguage` setting is true; otherwise `defaultLanguage` setting (default `en`). Existing users' language
    is never overwritten by later upserts.
 3. **Bot context**: `setupBot` middleware sets `ctx.lang` from `resolveUserLanguage(ctx.userRow, deps.settings)` on every update.
-   Handlers read `ctx.lang` (never hardcode `'ar'` for users).
+   Handlers read `ctx.lang` (never hardcode `'ar'`/`'en'` for users — use `defaultLanguage()` for fallbacks).
 4. **Admins** use their own `users.language` too (change via `/language` or the 🌐 button; independent of normal users).
 5. **Worker / background tasks**: `worker._lang(job)` → `getUserLanguage(db, userId, settings)`. Status messages, captions,
    retries and error texts are rendered in the requester's language. Waiter jobs use each waiter's language.
 6. **Admin notifications**: `Notifier.sendLocalized((lang) => html)` / `sendThrottledLocalized(key, (lang) => html)` evaluate the
-   builder per admin using that admin's language (falls back to `ar`). Tool update summaries use the same mechanism.
+   builder per admin using that admin's language (falls back to `en`). Tool update summaries use the same mechanism.
 7. **Keyboards**: every builder in `src/bot/keyboards.mjs` takes `lang` as its first argument (except tiny utilities `btn`/`urlBtn`).
 8. **Texts**: every builder in `src/bot/texts.mjs` takes `lang` as its first argument and only returns strings built from `t()`.
 9. **Errors**: `AppError` keeps a code/type/retryable; `userMessageFor(code, lang)` resolves `errors.<CODE>` at display time
@@ -84,8 +84,9 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
 
 ## Style rules
 
-- Arabic (ar) is the reference catalog; keep it natural and concise. English is the source-of-truth translation for new keys
-  if you don't speak Arabic — but still update `ar.json`.
+- English is the default/fallback language and reference for new keys; keep `en.json`, `ar.json`, `ru.json`, `zh.json` in parity.
+  The `/start` copy must not mention the bot name (`GrabNest`) — enforced by `tests/i18n.test.mjs`.
+- Bot Telegram profile texts (short description + description) are managed in `src/bot/bot.mjs` (`setBotProfile`, English, clean, no emoji) and synced on startup for default + all `languageCodes()`.
 - Russian: use «ё» normally, keep commands `/start`, `/stats`, `/language`, `/admin` untranslated.
 - Chinese: Simplified; keep Latin terms like yt-dlp, gallery-dl, ffmpeg, deno, Telegram, IP, Cookies as-is; keep commands unchanged.
 - Never translate `callback_data`, command names, platform ids, error codes or setting keys.

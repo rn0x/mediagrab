@@ -5,7 +5,7 @@
     "nativeName": "العربية",
     "flag": "🇸🇦",
     "rtl": true,
-    "order": 1
+    "order": 2
   },
   "commands.start": "البدء والقائمة الرئيسية",
   "commands.stats": "إحصائياتي وحصتي اليومية",
@@ -60,10 +60,10 @@
   "buttons.cache_clear": "مسح كل الذاكرة المؤقتة",
   "buttons.unblock": "فك الحظر: {name}",
   "start.welcome": "أهلاً {name}",
-  "start.intro": "GrabNest يحمّل الفيديوهات والصور والصوتيات من:",
+  "start.intro": "يحمّل الفيديوهات والصور والصوتيات من:",
   "start.how_title": "<b>طريقة الاستخدام</b>",
   "start.step1": "1. أرسل رابط الفيديو أو المنشور أو الصورة.",
-  "start.step2": "2. اختر نوع التحميل: فيديو/صور أو صوت فقط.",
+  "start.step2": "2. اختر نوع التحميل المناسب من الأزرار الظاهرة.",
   "start.step3": "3. انتظر حتى يصل الملف.",
   "start.cache_hint": "إعادة إرسال الرابط نفسه خلال {hours} ساعة تكون فورية.",
   "quota.line": "حصتك اليوم: <b>{used}/{limit}</b> • المتبقي: <b>{remaining}</b>",
@@ -456,5 +456,12 @@
   "buttons.download_videos": "تحميل الفيديوهات ({count})",
   "buttons.download_mixed": "تحميل الصور والفيديو ({count})",
   "buttons.download_audio": "تحميل الصوت فقط",
-  "link.snapchat_profile_hint": "????? ?????? ???? ??? ??? ??????. ???? ???? Spotlight ?? Highlight ?? ??? ??????."
+  "link.snapchat_profile_hint": "روابط حسابات سناب شات غير مدعومة. أرسل رابط Spotlight أو Highlight أو قصة محدداً.",
+  "start.stats_title": "<b>إحصائيات البوت</b>",
+  "start.stats_users": "المستخدمون: <b>{users}</b>",
+  "start.stats_links": "الروابط المطلوبة: <b>{requests}</b>",
+  "start.stats_downloads": "التحميلات الناجحة: <b>{downloads}</b>",
+  "start.stats_files": "الملفات المحمّلة: <b>{items}</b>",
+  "start.stats_media": "فيديو: <b>{videos}</b> • صور: <b>{photos}</b> • صوت: <b>{audios}</b>",
+  "start.stats_size": "الحجم الإجمالي: <b>{bytes}</b>"
 }

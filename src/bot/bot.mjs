@@ -6,7 +6,19 @@ import { registerAdminHandlers } from './handlers/admin.mjs';
 import { registerLinkHandler } from './handlers/link.mjs';
 import { registerCallbackHandler } from './handlers/callbacks.mjs';
 import { createAdminSessionMiddleware } from './handlers/admin-session.mjs';
-import { t, availableLanguages, normalizeLanguage, defaultLanguage } from '../i18n/index.mjs';
+import { t, availableLanguages, languageCodes, normalizeLanguage, defaultLanguage } from '../i18n/index.mjs';
+
+export const BOT_SHORT_DESCRIPTION =
+  'Download videos, photos and audio from YouTube, TikTok, Instagram, Snapchat, X and 1000+ sites. Fast and reliable.';
+export const BOT_DESCRIPTION = [
+  'Send a link from YouTube, TikTok, Instagram, Facebook, Pinterest, Snapchat, X and 1000+ sites.',
+  '',
+  '• Video, photos, audio, stories and albums',
+  '• Smart content detection before download',
+  '• Instant resend for cached links',
+  '',
+  'Send /start to begin.',
+].join('\n');
 
 export function createBotInstance(config) {
   return new Bot(config.botToken, {
@@ -108,7 +120,7 @@ export function setupBot(bot, deps) {
   });
 }
 
-export async function setBotCommands(bot, logger, fallbackLang = 'ar') {
+export async function setBotCommands(bot, logger, fallbackLang = 'en') {
   const build = (lang) => [
     { command: 'start', description: t(lang, 'commands.start') },
     { command: 'stats', description: t(lang, 'commands.stats') },
@@ -122,5 +134,19 @@ export async function setBotCommands(bot, logger, fallbackLang = 'ar') {
     }
   } catch (err) {
     logger?.warn?.('setMyCommands failed', { error: err.message });
+  }
+}
+
+/** Keeps the Telegram bot short description and description in clean English (no brand decoration). */
+export async function setBotProfile(bot, logger) {
+  try {
+    await bot.api.setMyShortDescription(BOT_SHORT_DESCRIPTION);
+    await bot.api.setMyDescription(BOT_DESCRIPTION);
+    for (const code of languageCodes()) {
+      await bot.api.setMyShortDescription(BOT_SHORT_DESCRIPTION, { language_code: code });
+      await bot.api.setMyDescription(BOT_DESCRIPTION, { language_code: code });
+    }
+  } catch (err) {
+    logger?.warn?.('setMyProfile failed', { error: err.message });
   }
 }

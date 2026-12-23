@@ -5,7 +5,7 @@
     "nativeName": "English",
     "flag": "🇬🇧",
     "rtl": false,
-    "order": 2
+    "order": 1
   },
   "commands.start": "Start & main menu",
   "commands.stats": "My stats & daily quota",
@@ -60,10 +60,10 @@
   "buttons.cache_clear": "Clear all cache",
   "buttons.unblock": "Unblock: {name}",
   "start.welcome": "Welcome, {name}",
-  "start.intro": "GrabNest downloads videos, photos and audio from:",
+  "start.intro": "Downloads videos, photos and audio from:",
   "start.how_title": "<b>How to use</b>",
   "start.step1": "1. Send the video, post or photo link.",
-  "start.step2": "2. Choose the download type: Video/Photos or Audio only.",
+  "start.step2": "2. Choose the suitable download type from the buttons shown.",
   "start.step3": "3. Wait for the file to arrive.",
   "start.cache_hint": "Re-sending the same link within {hours} hours is instant.",
   "quota.line": "Today's quota: <b>{used}/{limit}</b> • Remaining: <b>{remaining}</b>",
@@ -456,5 +456,12 @@
   "buttons.download_videos": "Download videos ({count})",
   "buttons.download_mixed": "Download photos & videos ({count})",
   "buttons.download_audio": "Download audio only",
-  "link.snapchat_profile_hint": "Snapchat profile links are not supported. Send a specific Spotlight, Highlight or Story link."
+  "link.snapchat_profile_hint": "Snapchat profile links are not supported. Send a specific Spotlight, Highlight or Story link.",
+  "start.stats_title": "<b>Bot statistics</b>",
+  "start.stats_users": "Users: <b>{users}</b>",
+  "start.stats_links": "Links requested: <b>{requests}</b>",
+  "start.stats_downloads": "Successful downloads: <b>{downloads}</b>",
+  "start.stats_files": "Files downloaded: <b>{items}</b>",
+  "start.stats_media": "Videos: <b>{videos}</b> • Photos: <b>{photos}</b> • Audio: <b>{audios}</b>",
+  "start.stats_size": "Total size: <b>{bytes}</b>"
 }

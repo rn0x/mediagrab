@@ -17,9 +17,9 @@ safe-change recipes.
    - `extractUrls(text)` (1 URL per message; multiple → hint; unknown `/cmd` → hint).
    - `RateLimiter.check(uid, {limit, windowMs:60s, cooldownMs})` for non-admins; on failure `recordViolation` (5 violations / 10 min → 10 min temp block + admin alert).
    - maintenance check (admins bypass) → `resolveShareUrl(raw)` (known shorteners only, 6.5s budget, falls back to raw) → `analyzeLink(resolved)`.
-   - `getQuotaFor(uid)` (checks required chats via `Subscriptions`, caches 60s; admins get `unlimited` without a membership check) → send temporary `link.analyzing` → `probeContent()` (no download; content kind + audio availability) → `createPendingRequest(..., mediaKind, hasAudio, itemCount, ttl 15m)` → edit placeholder to link card with `link.content_type`/`link.audio_status` and `linkCardKeyboard(reqId, probe)` (photo-only hides audio; dynamic labels; unknown keeps both buttons).
+   - `getQuotaFor(uid, deps, { force: true })` (fresh required-chat check so leaving channels revokes the subscribed quota immediately; admins get `unlimited` without a membership check) → send temporary `link.analyzing` → `probeContent()` (no download; content kind + audio availability) → `createPendingRequest(..., mediaKind, hasAudio, itemCount, ttl 15m)` → edit placeholder to link card with `link.content_type`/`link.audio_status` and `linkCardKeyboard(reqId, probe)` (photo-only hides audio; dynamic labels; unknown keeps both buttons).
 3. **Button `go:<reqId>:<mode>`** (`handlers/callbacks.mjs`):
-   - Validate request ownership/expiry/used, maintenance (admins bypass), quota remaining (admins bypass), and mode availability (`requestSupportsMode(req, 'audio')` rejects `has_audio = 0` with `link.audio_not_available_alert`).
+   - Validate request ownership/expiry/used, maintenance (admins bypass), quota remaining (admins bypass; use `getQuotaFor(uid, deps, { force: true })` to re-check required channels at click time), and mode availability (`requestSupportsMode(req, 'audio')` rejects `has_audio = 0` with `link.audio_not_available_alert`).
    - If quota exhausted and required chats exist & user not subscribed → send join prompt (`joinKeyboard(chats, reqId)`), user presses `chk:<reqId>` after joining.
    - `buildCacheKey(platform, canonicalUrl, mode, settings)` → `hasFreshCache = Boolean(cache.get(key))`.
    - `queue.enqueue({...})` in ONE SQLite transaction: pending-request check → per-user active limit (skipped for admins) → queue size limit → quota check+increment (skipped for admins; `quota_day` NULL) → optional parent (in-flight dedupe → `waiting`) → insert job → mark pending request used.
@@ -28,7 +28,7 @@ safe-change recipes.
    (audio mode) extract audio locally from fresh cached video entry (`cache.findVideoEntry`, requires `meta_json`) OR download plan
    (`downloadMedia` returns `files` + `metaFiles`) → `readMetadata(metaFiles)` (+ caption-platform fallback: description=title, clear duplicate title) →
    move media to `data/files/<cacheKey>/` → `prepareMedia` (ffprobe, optional lossless remux) → `buildCaption` →
-   `buildDescriptionMessage` → optional toggle keyboard (new pending request, 1h TTL) → `sendPrepared` → send description follow-up message →
+   `buildDescriptionMessage` (description sent directly, no header) → optional toggle keyboard (new pending request, 1h TTL) → `sendPrepared` → send description follow-up message →
    save `media_cache` with file_ids, `description` and `meta_json` → `queue.complete` → `stats.recordSuccess` → edit status → `_serveWaiters`
    (deliver cache result + description to duplicate jobs).
 5. **Errors**: `_handleJobError` → shutdown? requeue (attempts decremented) → user blocked? mark blocked → retryable & attempts < max?

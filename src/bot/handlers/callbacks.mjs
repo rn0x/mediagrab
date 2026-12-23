@@ -8,7 +8,7 @@ import { editMessageSafe, describeTelegramError } from '../../download/deliver.m
 import { escapeHtml, truncate } from '../../util/format.mjs';
 import { handleAdminCallback } from './admin.mjs';
 import { showUserMenu, showStartPanel, handleLanguageCallback } from './user.mjs';
-import { t } from '../../i18n/index.mjs';
+import { t, defaultLanguage } from '../../i18n/index.mjs';
 
 async function handleGo(ctx, deps, reqId, mode) {
   const uid = ctx.from.id;
@@ -50,7 +50,8 @@ async function handleGo(ctx, deps, reqId, mode) {
 
   let quota;
   try {
-    quota = await getQuotaFor(uid, deps);
+    // Re-check required-channel membership at click time so leaving channels takes effect immediately.
+    quota = await getQuotaFor(uid, deps, { force: true });
   } catch (err) {
     deps.logger.warn('quota check failed', { error: err.message });
     await safeAnswer(ctx, t(lang, 'quota.check_failed'), { show_alert: true });
@@ -207,7 +208,7 @@ export function registerCallbackHandler(bot, deps) {
   bot.on('callback_query:data', async (ctx) => {
     const data = ctx.callbackQuery.data || '';
     const uid = ctx.from.id;
-    const lang = ctx.lang || 'ar';
+    const lang = ctx.lang || defaultLanguage();
     try {
       if (data.startsWith('ad:')) {
         await handleAdminCallback(ctx, deps);

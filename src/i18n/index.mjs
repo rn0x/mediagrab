@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const LOCALES_DIR = path.resolve(__dirname, '..', '..', 'locales');
-const FALLBACK_LANG = 'ar';
+const FALLBACK_LANG = 'en';
 
 const locales = new Map();
 
@@ -98,7 +98,7 @@ export function getMessages(lang) {
 
 /**
  * Translate a flattened key ("buttons.stats") with {placeholder} interpolation.
- * Falls back to Arabic (or the first available locale) when a key is missing.
+ * Falls back to English (or the first available locale) when a key/language is missing.
  */
 export function t(lang, key, vars = {}) {
   const normalized = normalizeLanguage(lang);

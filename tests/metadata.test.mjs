@@ -74,15 +74,15 @@ test('buildDescriptionMessage formats, escapes, truncates and skips duplicates',
   assert.equal(buildDescriptionMessage('en', 'Same title', 'Same title'), null);
 
   const ar = buildDescriptionMessage('ar', 'وصف المنشور <b>مهم</b> & مفيد');
-  assert.ok(ar.startsWith('<b>الوصف</b>\n'));
-  assert.ok(ar.includes('&lt;b&gt;مهم&lt;/b&gt; &amp; مفيد'));
+  assert.equal(ar, 'وصف المنشور &lt;b&gt;مهم&lt;/b&gt; &amp; مفيد');
+  assert.equal(ar.includes('الوصف'), false, 'description header must not be added');
 
   const en = buildDescriptionMessage('en', 'Hello world');
-  assert.equal(en, '<b>Description</b>\nHello world');
+  assert.equal(en, 'Hello world');
   const ru = buildDescriptionMessage('ru', 'Привет');
-  assert.ok(ru.startsWith('<b>Описание</b>\n'));
+  assert.equal(ru, 'Привет');
   const zh = buildDescriptionMessage('zh', '你好');
-  assert.ok(zh.startsWith('<b>描述</b>\n'));
+  assert.equal(zh, '你好');
 
   const long = 'a'.repeat(10000);
   const truncated = buildDescriptionMessage('en', long);

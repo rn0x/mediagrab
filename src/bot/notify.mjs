@@ -38,7 +38,7 @@ export class Notifier {
         /* fall through */
       }
     }
-    return 'ar';
+    return 'en';
   }
 
   async _sendTo(adminId, text, extra) {

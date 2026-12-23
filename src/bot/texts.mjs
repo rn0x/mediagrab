@@ -29,7 +29,7 @@ export function languageMenuText(lang) {
   return t(lang, 'language.menu_title', { current: currentLabel });
 }
 
-export function startText(lang, { firstName = '', quota, requiredChats = [], cacheTtlHours = 24 }) {
+export function startText(lang, { firstName = '', quota, requiredChats = [], cacheTtlHours = 24, botStats = null }) {
   const lines = [
     t(lang, 'start.welcome', { name: escapeHtml(firstName || '') }),
     '',
@@ -53,6 +53,22 @@ export function startText(lang, { firstName = '', quota, requiredChats = [], cac
     for (const chat of requiredChats) {
       lines.push(`• ${escapeHtml(chat.title || chat.username || String(chat.chat_id))}`);
     }
+  }
+  if (botStats) {
+    lines.push(
+      '',
+      t(lang, 'start.stats_title'),
+      t(lang, 'start.stats_users', { users: formatNumber(botStats.users) }),
+      t(lang, 'start.stats_links', { requests: formatNumber(botStats.requests) }),
+      t(lang, 'start.stats_downloads', { downloads: formatNumber(botStats.downloads) }),
+      t(lang, 'start.stats_files', { items: formatNumber(botStats.items) }),
+      t(lang, 'start.stats_media', {
+        videos: formatNumber(botStats.videos),
+        photos: formatNumber(botStats.photos),
+        audios: formatNumber(botStats.audios),
+      }),
+      t(lang, 'start.stats_size', { bytes: formatBytes(botStats.bytes) }),
+    );
   }
   return lines.join('\n');
 }

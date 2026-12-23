@@ -246,7 +246,7 @@ export async function prepareMedia({ files, tools, signal }) {
   return items;
 }
 
-export function buildCaption({ lang = 'ar', platform = 'generic', meta = {}, items = [], totalBytes = 0, mode = 'video' }) {
+export function buildCaption({ lang = 'en', platform = 'generic', meta = {}, items = [], totalBytes = 0, mode = 'video' }) {
   const L = normalizeLanguage(lang) || defaultLanguage();
   const platformLabel = t(L, `platforms.${platform}`);
   const title = meta.title
@@ -260,14 +260,13 @@ export function buildCaption({ lang = 'ar', platform = 'generic', meta = {}, ite
 
 /**
  * Builds the optional follow-up message containing the post's full description/caption.
+ * The description is sent directly (no "Description" header), HTML-escaped and safely truncated.
  * Returns null when there is no meaningful description or it duplicates the title.
  */
 export function buildDescriptionMessage(lang, description, title = '') {
   const raw = typeof description === 'string' ? description.trim() : '';
   if (!raw) return null;
   if (title && raw === String(title).trim()) return null;
-  const L = normalizeLanguage(lang) || defaultLanguage();
-  const header = escapeHtml(t(L, 'description.header'));
   const source = raw.length > 6000 ? raw.slice(0, 6000) : raw;
   let lo = 0;
   let hi = source.length;
@@ -275,7 +274,7 @@ export function buildDescriptionMessage(lang, description, title = '') {
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
     const candidate = escapeHtml(source.slice(0, mid).trimEnd()) + (mid < raw.length ? '…' : '');
-    if (candidate.length <= 3800) {
+    if (candidate.length <= 3900) {
       best = candidate;
       lo = mid + 1;
     } else {
@@ -283,7 +282,7 @@ export function buildDescriptionMessage(lang, description, title = '') {
     }
   }
   if (!best) best = '…';
-  return `<b>${header}</b>\n${best}`;
+  return best;
 }
 
 /** Sends a description follow-up message; failures are logged and never fail the job. */

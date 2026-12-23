@@ -60,10 +60,10 @@
   "buttons.cache_clear": "清空全部缓存",
   "buttons.unblock": "解除封禁：{name}",
   "start.welcome": "你好，{name}",
-  "start.intro": "GrabNest 可下载以下平台的视频、图片和音频：",
+  "start.intro": "可下载以下平台的视频、图片和音频：",
   "start.how_title": "<b>使用方法</b>",
   "start.step1": "1. 发送视频、帖子或图片链接。",
-  "start.step2": "2. 选择下载类型：视频/图片 或 仅音频。",
+  "start.step2": "2. 从显示的按钮中选择合适的下载类型。",
   "start.step3": "3. 等待文件送达。",
   "start.cache_hint": "{hours} 小时内再次发送相同链接会立即发送。",
   "quota.line": "今日额度：<b>{used}/{limit}</b> • 剩余：<b>{remaining}</b>",
@@ -456,5 +456,12 @@
   "buttons.download_videos": "下载视频 ({count})",
   "buttons.download_mixed": "下载图片和视频 ({count})",
   "buttons.download_audio": "仅下载音频",
-  "link.snapchat_profile_hint": "??? Snapchat ????????????? Spotlight?Highlight ? Story ???"
+  "link.snapchat_profile_hint": "不支持 Snapchat 个人主页链接。请发送具体的 Spotlight、Highlight 或 Story 链接。",
+  "start.stats_title": "<b>机器人统计</b>",
+  "start.stats_users": "用户：<b>{users}</b>",
+  "start.stats_links": "已请求链接：<b>{requests}</b>",
+  "start.stats_downloads": "成功下载：<b>{downloads}</b>",
+  "start.stats_files": "已下载文件：<b>{items}</b>",
+  "start.stats_media": "视频：<b>{videos}</b> • 图片：<b>{photos}</b> • 音频：<b>{audios}</b>",
+  "start.stats_size": "总大小：<b>{bytes}</b>"
 }

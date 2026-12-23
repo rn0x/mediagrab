@@ -61,7 +61,7 @@ export function settingHint(lang, key) {
   return value === keyPath ? meta?.hint || '' : value;
 }
 
-export function parseSettingValue(key, input, lang = 'ar') {
+export function parseSettingValue(key, input, lang = 'en') {
   const def = SETTING_SCHEMA[key];
   if (!def) return { ok: false, error: t(lang, 'settings.errors.unknown') };
   let value = input;
@@ -112,7 +112,7 @@ export function parseSettingValue(key, input, lang = 'ar') {
   return { ok: false, error: t(lang, 'settings.errors.unknown') };
 }
 
-export function describeSettingValue(key, value, lang = 'ar') {
+export function describeSettingValue(key, value, lang = 'en') {
   const def = SETTING_SCHEMA[key];
   if (!def) return String(value);
   if (def.type === 'bool') return t(lang, value ? 'settings.vals.enabled' : 'settings.vals.disabled');
@@ -156,7 +156,7 @@ export class Settings {
     return out;
   }
 
-  set(key, rawValue, lang = 'ar') {
+  set(key, rawValue, lang = 'en') {
     const parsed = parseSettingValue(key, rawValue, lang);
     if (!parsed.ok) return parsed;
     this.db.run(

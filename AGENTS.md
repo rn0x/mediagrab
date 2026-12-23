@@ -1,6 +1,6 @@
 # AGENTS.md — GrabNest
 
-GrabNest: Arabic-first (with English / Russian / Chinese UI) Telegram bot (private chats only) that downloads video / images / audio from YouTube, TikTok,
+GrabNest: English-default (fallback language) Telegram bot with Arabic / Russian / Chinese UI (private chats only) that downloads video / images / audio from YouTube, TikTok,
 Instagram, Facebook, Pinterest, Snapchat, X and 1000+ sites. Node.js ESM (`.mjs`), no build step, no TypeScript.
 UI strings live in `locales/*.json` (drop in a new JSON file to add a language — see `i18n-translations` skill).
 
@@ -8,7 +8,7 @@ UI strings live in `locales/*.json` (drop in a new JSON file to add a language �
 
 ```bash
 npm install                 # only dependency: grammy
-npm test                    # node --test "tests/*.test.mjs"  (76 tests incl. i18n parity)
+npm test                    # node --test "tests/*.test.mjs"  (79 tests incl. i18n parity)
 npm run check               # node --check on every .mjs file
 npm run doctor              # environment / tools / DB health report
 npm start                   # run the bot (needs BOT_TOKEN + ADMIN_IDS, or test with SKIP_TOOLS_BOOTSTRAP=true)
@@ -33,8 +33,8 @@ bootstrap/update `gallery-dl` in a venv. Docker: `docker compose up -d --build`.
 | Worker | `src/services/worker.mjs` | Claims jobs, cache fast-path, download, prepare, send, cache save, waiters, errors/retries/refunds/admin alerts |
 | Scheduler | `src/services/scheduler.mjs` | Heartbeat file, periodic cleanup, tool update ticks |
 | Tools | `src/tools/manager.mjs` | Resolves binaries, bootstraps, checks/updates yt-dlp, gallery-dl, Deno, FFmpeg |
-| i18n | `src/i18n/index.mjs`, `locales/ar.json`, `en.json`, `ru.json`, `zh.json` | Flat-key catalogs with `_meta`; `t(lang, key, vars)`; per-user `users.language` (migration v2); `ctx.lang`, `worker._lang(job)`, `Notifier.sendLocalized` |
-| Bot | `src/bot/bot.mjs`, `helpers.mjs`, `texts.mjs`, `keyboards.mjs`, `notify.mjs`, `handlers/*` | grammY, localized Arabic/English/Russian/Chinese UI (`texts.*(lang, ...)`, `keyboards.*(lang, ...)`), long polling, private-only middleware |
+| i18n | `src/i18n/index.mjs`, `locales/ar.json`, `en.json`, `ru.json`, `zh.json` | Flat-key catalogs with `_meta`; English is the fallback/default language (`FALLBACK_LANG='en'`, `defaultLanguage()==='en'`); `t(lang, key, vars)`; per-user `users.language` (migration v2); `ctx.lang`, `worker._lang(job)`, `Notifier.sendLocalized` |
+| Bot | `src/bot/bot.mjs`, `helpers.mjs`, `texts.mjs`, `keyboards.mjs`, `notify.mjs`, `handlers/*` | grammY, localized UI (`texts.*(lang, ...)`, `keyboards.*(lang, ...)`), long polling, private-only middleware; `setBotProfile()` keeps Telegram short description/description in clean English (synced for all locales on boot) |
 | Ops | `Dockerfile`, `docker-compose.yml`, `scripts/*`, `docs/COOKIES.md`, `README.md` | Docker image pins tool versions; docs are Arabic |
 
 ## Non-negotiable invariants
@@ -91,7 +91,11 @@ and decrements attempts via `requeueForShutdown()`. Startup calls `queue.recover
 - Snapchat: all accepted public content (Spotlight `/spotlight/ID` and `/@u/spotlight/ID`, `/@u/highlight/ID`, `/@u/stories`, `/@u/<snapId>`, `story.snapchat.com/s/u/id`, `/add/u/id`, `/t/…`, `t.snapchat.com/…`) → `[snapchat-web, gallery-dl]`. `src/download/snapchat.mjs` fetches HTML and parses Next.js RSC (`self.__next_f.push` → `playback`/`sequence`) plus `og:video` fallback; this works around yt-dlp #18052 (SnapchatSpotlight "Unable to extract next.js data") and gallery-dl RSC JSONDecodeError. Bare profiles (`/@u`, `/add/u`) remain rejected (`PROFILE_LINK`) with a Snapchat-specific hint.
 - Audio mode (converted with ffmpeg): YouTube direct `[yt-dlp]`; TikTok video → `[yt-dlp(audioFromVideo), yt-dlp(direct audio), gallery-dl(extractAudio)]`; TikTok `/photo/` → `[yt-dlp urlVariant=video]` (background sound); Snapchat → `[snapchat-web(audioFromVideo), gallery-dl(extractAudio)]`; Instagram/Pinterest/Twitter → video+ffmpeg attempts (`yt-dlp audioFromVideo` / `gallery-dl extractAudio`) in platform-specific order; Facebook/generic → direct audio first then `yt-dlp audioFromVideo`. If the same URL has a fresh cached video entry (with `meta_json`), the worker extracts audio locally from the cached video using ffmpeg without network.
 - **Link card probe** (`src/download/probe.mjs` → `probeContent()`): before creating the pending request, `handlers/link.mjs` shows a temporary "analyzing" message and probes content without downloading: gallery-dl `-j` (photo/mixed/video via URL messages/extension), yt-dlp `-J` (formats vcodec/acodec, playlist entries), TikTok photo helper (`imagePost.images` + `hasAudio` music check), Snapchat web parser, and platform defaults for YouTube/Facebook. Result fields `{kind: photo|video|mixed|audio|unknown, hasAudio, photoCount, videoCount, itemCount}` are stored on `pending_requests` (migration v4: `media_kind`, `has_audio`, `item_count`). The card shows `link.content_type` + `link.audio_status` and `keyboards.linkCardKeyboard()` renders only applicable buttons (photo-only hides audio and labels "Download photo(s)"; silent video hides audio; mixed shows "Download photos & videos (N)"; unknown keeps the legacy two buttons). `callbacks.mjs` rejects audio clicks with `link.audio_not_available_alert` when `pending_requests.has_audio = 0`. Probe failure never blocks the link: it degrades to `unknown`.
-- Metadata sidecars (`info.json`, gallery-dl `*.json`, `tiktok.info.json`, `snapchat.info.json`) are excluded from media files but returned as `metaFiles`; worker reads title/uploader/description, sends the full description as a follow-up message after the media (also on cache hits/waiters), and stores it with `meta_json` in `media_cache` (migration v3). For caption platforms, a description equal to the title clears the title to avoid duplication.
+- Metadata sidecars (`info.json`, gallery-dl `*.json`, `tiktok.info.json`, `snapchat.info.json`) are excluded from media files but returned as `metaFiles`; worker reads title/uploader/description, sends the full description as a follow-up message directly (no "Description" header, escaped/truncated ≤3900 chars) after the media (also on cache hits/waiters), and stores it with `meta_json` in `media_cache` (migration v3). For caption platforms, a description equal to the title clears the title to avoid duplication.
+- `/start` (`showStartPanel` → `texts.startText`) includes public bot totals from `stats.publicTotals()` (`start.stats_*` keys: users, requested links, successful downloads, files, videos/photos/audio, total size). The `/start` copy must not mention the bot brand name (enforced in `tests/i18n.test.mjs`).
+- Default/fallback language is English: `FALLBACK_LANG='en'`, `defaultLanguage()==='en'`, `SETTING_SCHEMA.defaultLanguage` defaults to English; user's `users.language` or supported Telegram `language_code` still overrides per user. `Notifier._langFor` falls back to `'en'`.
+- `/start` `start.step2` copy is generic ("choose the suitable download type...") since the link card shows dynamic content-aware buttons.
+- Admin limits: `getQuotaFor`/`link.mjs`/`callbacks.handleGo` re-check membership with `{ force: true }` so leaving required channels revokes the subscribed quota immediately (admins remain unlimited by design). The 60s `Subscriptions` cache is only for menu/display reads.
 - When every engine fails, `downloadMedia` calls `selectDownloadFailure(failures, mode)`: audio mode prefers `NO_AUDIO` (and converts `NO_MEDIA`/`NO_FILES` to `NO_AUDIO`), otherwise the first meaningful error (not `UNSUPPORTED_URL`/`NO_FILES` from a fallback); all attempt errors are attached to `AppError.attempts` for logs/admin diagnostics. `extractAudioFiles` throws `NO_AUDIO` when ffmpeg finds no audio stream.
 - Instagram: `/p/` → `[gallery-dl, yt-dlp]`; `/reel/`, `/tv/` → `[yt-dlp, gallery-dl]`; stories/other → `[gallery-dl, yt-dlp]`.
 - Pinterest: `[gallery-dl, yt-dlp]`.

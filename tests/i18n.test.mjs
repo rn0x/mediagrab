@@ -36,7 +36,7 @@ function placeholders(str) {
 test('locale catalog ships ar, en, ru, zh and every file has meta', () => {
   const codes = languageCodes();
   for (const code of ['ar', 'en', 'ru', 'zh']) assert.ok(codes.includes(code), `missing locale ${code}`);
-  assert.equal(defaultLanguage(), 'ar');
+  assert.equal(defaultLanguage(), 'en');
   const en = getLanguageMeta('en');
   assert.equal(en.nativeName, 'English');
   assert.equal(getLanguageMeta('de'), null);
@@ -72,9 +72,9 @@ test('translation lookup, interpolation and language normalization', () => {
   assert.equal(t('en', 'common.job_line', { jobId: 42 }), 'Request #42');
   assert.equal(t('ru', 'common.job_line', { jobId: 42 }), 'Запрос #42');
   assert.equal(t('zh', 'common.job_line', { jobId: 42 }), '请求 #42');
-  // Unknown language falls back to the default (Arabic).
-  assert.equal(t('de', 'buttons.stats'), t('ar', 'buttons.stats'));
-  // Missing key falls back to Arabic if present there, otherwise returns the key.
+  // Unknown language falls back to the default (English).
+  assert.equal(t('de', 'buttons.stats'), t('en', 'buttons.stats'));
+  // Missing key falls back to English if present there, otherwise returns the key.
   assert.equal(t('en', 'definitely.missing.key'), 'definitely.missing.key');
 
   assert.equal(normalizeLanguage('en-US'), 'en');
@@ -87,7 +87,7 @@ test('translation lookup, interpolation and language normalization', () => {
   assert.equal(detectLanguageFromTelegram('fr'), null);
 
   const langs = availableLanguages();
-  assert.deepEqual(langs.map((l) => l.code).slice(0, 4), ['ar', 'en', 'ru', 'zh']);
+  assert.deepEqual(langs.map((l) => l.code).slice(0, 4), ['en', 'ar', 'ru', 'zh']);
   assert.ok(getMessages('en')['buttons.stats']);
   reloadLocales();
   assert.ok(languageCodes().includes('en'));
@@ -121,8 +121,9 @@ test('new users get auto-detected language; explicit choice is preserved', () =>
   assert.equal(updated.username, 'newname');
 
   const settings = new Settings(db);
+  assert.equal(settings.get('defaultLanguage'), 'en');
   const anon = resolveUserLanguage({ language: null }, settings);
-  assert.equal(anon, 'ar');
+  assert.equal(anon, 'en');
   settings.set('defaultLanguage', 'ru');
   assert.equal(getUserLanguage(db, 9999, settings), 'ru');
 
@@ -145,6 +146,9 @@ test('catalogs are emoji-free, use the single /start menu and have no internal h
     for (const key of ['start.welcome', 'start.intro', 'start.platforms', 'start.step1', 'start.step2', 'start.step3', 'start.required_title', 'start.required_body', 'start.required_footer', 'buttons.check_sub', 'buttons.stats', 'buttons.language']) {
       assert.ok(data[key], `${path.basename(file)} missing ${key}`);
     }
+    for (const [key, value] of Object.entries(data)) {
+      if (key.startsWith('start.')) assert.equal(/GrabNest/i.test(value), false, `${path.basename(file)}:${key} should not mention the bot name`);
+    }
     // The consumer-facing start copy must not expose internal cookie/admin details.
     const startTextAll = Object.entries(data)
       .filter(([k]) => k.startsWith('start.'))
@@ -161,7 +165,8 @@ test('localized settings, errors and texts work per language', () => {
   assert.equal(settings.get('defaultLanguage'), 'en');
   assert.equal(settings.set('defaultLanguage', 'xx').ok, false);
   assert.equal(SETTING_SCHEMA.defaultLanguage.values.includes('zh'), true);
-  assert.match(describeSettingValue('maintenanceMode', true), /مفعّل/);
+  assert.match(describeSettingValue('maintenanceMode', true), /Enabled/i);
+  assert.match(describeSettingValue('maintenanceMode', true, 'ar'), /مفعّل/);
   assert.match(describeSettingValue('maintenanceMode', true, 'en'), /Enabled/i);
   assert.match(describeSettingValue('maintenanceMode', false, 'ru'), /Отключено/i);
   assert.match(describeSettingValue('maxVideoHeight', 720, 'zh'), /720p/);
@@ -199,6 +204,22 @@ test('localized settings, errors and texts work per language', () => {
   assert.ok(startWithChannels.includes('I have subscribed'));
   assert.equal(texts.startText('en', { firstName: 'Ali', quota: { ...quota, subscribed: true }, requiredChats: [{ chat_id: 1, title: 'Chan' }], cacheTtlHours: 12 }).includes('refresh your quota'), false);
   assert.equal(typeof texts.helpText, 'undefined');
+
+  const botStats = { users: 1200, requests: 5400, downloads: 4300, items: 9100, videos: 2500, photos: 6000, audios: 600, bytes: 104857600 };
+  const startStatsEn = texts.startText('en', { firstName: 'Ali', quota, cacheTtlHours: 24, botStats });
+  assert.match(startStatsEn, /Bot statistics/);
+  assert.match(startStatsEn, /Users: <b>1,200<\/b>/);
+  assert.match(startStatsEn, /Links requested: <b>5,400<\/b>/);
+  assert.match(startStatsEn, /Successful downloads: <b>4,300<\/b>/);
+  assert.match(startStatsEn, /Files downloaded: <b>9,100<\/b>/);
+  assert.match(startStatsEn, /Videos: <b>2,500<\/b> • Photos: <b>6,000<\/b> • Audio: <b>600<\/b>/);
+  assert.match(startStatsEn, /Total size: <b>100\.0 MB<\/b>/);
+  assert.equal(/[\p{Extended_Pictographic}]/u.test(startStatsEn), false);
+  const startStatsAr = texts.startText('ar', { firstName: 'Ali', quota, cacheTtlHours: 24, botStats });
+  assert.match(startStatsAr, /إحصائيات البوت/);
+  assert.match(startStatsAr, /المستخدمون: <b>1,200<\/b>/);
+  assert.match(startStatsAr, /الملفات المحمّلة: <b>9,100<\/b>/);
+  assert.equal(texts.startText('en', { firstName: 'Ali', quota, cacheTtlHours: 24 }).includes('Bot statistics'), false);
 
   const settingsAll = settings.all();
   assert.match(texts.adminHomeText('en', { queueCounts: { queued: 1, processing: 2, waiting: 3, done: 0, failed: 0 }, memory: { rss: 10, heapUsed: 5 }, uptimeSeconds: 65, settings: settingsAll, cacheStats: { count: 2, bytes: 100 } }), /Admin panel/);

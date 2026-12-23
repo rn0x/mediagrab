@@ -97,6 +97,21 @@ export class Stats {
     }
   }
 
+  /** Lightweight global totals for the public /start statistics block. */
+  publicTotals() {
+    return this.db.get(
+      `SELECT COUNT(*) AS users,
+         COALESCE(SUM(requests_count), 0) AS requests,
+         COALESCE(SUM(downloads_count), 0) AS downloads,
+         COALESCE(SUM(videos_count), 0) AS videos,
+         COALESCE(SUM(photos_count), 0) AS photos,
+         COALESCE(SUM(audios_count), 0) AS audios,
+         COALESCE(SUM(items_count), 0) AS items,
+         COALESCE(SUM(bytes_total), 0) AS bytes
+       FROM users`,
+    );
+  }
+
   aggregates() {
     const totals = this.db.get(
       `SELECT COUNT(*) AS users,

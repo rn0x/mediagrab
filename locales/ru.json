@@ -60,10 +60,10 @@
   "buttons.cache_clear": "Очистить весь кэш",
   "buttons.unblock": "Разблокировать: {name}",
   "start.welcome": "Здравствуйте, {name}",
-  "start.intro": "GrabNest скачивает видео, фото и аудио из:",
+  "start.intro": "Скачивает видео, фото и аудио из:",
   "start.how_title": "<b>Как пользоваться</b>",
   "start.step1": "1. Отправьте ссылку на видео, пост или фото.",
-  "start.step2": "2. Выберите тип скачивания: Видео/Фото или Только аудио.",
+  "start.step2": "2. Выберите подходящий тип скачивания из показанных кнопок.",
   "start.step3": "3. Дождитесь доставки файла.",
   "start.cache_hint": "Повторная отправка той же ссылки в течение {hours} ч. выполняется мгновенно.",
   "quota.line": "Ваша квота на сегодня: <b>{used}/{limit}</b> • Осталось: <b>{remaining}</b>",
@@ -456,5 +456,12 @@
   "buttons.download_videos": "Скачать видео ({count})",
   "buttons.download_mixed": "Скачать фото и видео ({count})",
   "buttons.download_audio": "Скачать только аудио",
-  "link.snapchat_profile_hint": "?????? ?? ??????? Snapchat ?? ??????????????. ????????? ?????? ?? ?????????? Spotlight, Highlight ??? ???????."
+  "link.snapchat_profile_hint": "Ссылки на профили Snapchat не поддерживаются. Отправьте ссылку на конкретный Spotlight, Highlight или историю.",
+  "start.stats_title": "<b>Статистика бота</b>",
+  "start.stats_users": "Пользователи: <b>{users}</b>",
+  "start.stats_links": "Запрошено ссылок: <b>{requests}</b>",
+  "start.stats_downloads": "Успешных загрузок: <b>{downloads}</b>",
+  "start.stats_files": "Загружено файлов: <b>{items}</b>",
+  "start.stats_media": "Видео: <b>{videos}</b> • Фото: <b>{photos}</b> • Аудио: <b>{audios}</b>",
+  "start.stats_size": "Общий размер: <b>{bytes}</b>"
 }

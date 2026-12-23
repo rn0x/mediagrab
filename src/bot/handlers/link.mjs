@@ -90,7 +90,8 @@ export function registerLinkHandler(bot, deps) {
 
     let quota;
     try {
-      quota = await getQuotaFor(uid, deps);
+      // Fresh membership check on every link card so leaving required channels is detected immediately.
+      quota = await getQuotaFor(uid, deps, { force: true });
     } catch {
       const info = getQuotaInfo({ db: deps.db, settings, userId: uid, isSubscribed: false });
       quota = {

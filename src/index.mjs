@@ -13,7 +13,7 @@ import { ToolManager } from './tools/manager.mjs';
 import { Notifier } from './bot/notify.mjs';
 import { WorkerService } from './services/worker.mjs';
 import { Scheduler } from './services/scheduler.mjs';
-import { createBotInstance, setupBot, setBotCommands } from './bot/bot.mjs';
+import { createBotInstance, setupBot, setBotCommands, setBotProfile } from './bot/bot.mjs';
 import { escapeHtml } from './util/format.mjs';
 import { t } from './i18n/index.mjs';
 
@@ -92,6 +92,7 @@ async function main() {
 
   setupBot(bot, deps);
   await setBotCommands(bot, log, settings.get('defaultLanguage'));
+  await setBotProfile(bot, log);
 
   const scheduler = new Scheduler({ config, db, cache, tools, settings, logger: rootLogger });
 

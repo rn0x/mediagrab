@@ -8,7 +8,7 @@ import { t, normalizeLanguage, getLanguageMeta } from '../../i18n/index.mjs';
 export async function buildUserStats(ctx, deps) {
   const userId = ctx.from.id;
   const lang = ctx.lang;
-  const quota = await getQuotaFor(userId, deps);
+  const quota = await getQuotaFor(userId, deps, { force: true });
   const timezone = deps.settings.get('timezone');
   let user = getUser(deps.db, userId);
   if (!user) {
@@ -38,15 +38,17 @@ export async function showUserMenu(ctx, deps, { edit = false } = {}) {
 
 export async function showStartPanel(ctx, deps, { edit = false } = {}) {
   const lang = ctx.lang;
-  const quota = await getQuotaFor(ctx.from.id, deps);
+  const quota = await getQuotaFor(ctx.from.id, deps, { force: true });
   const settings = deps.settings.all();
   const admin = isAdmin(ctx.from.id, deps);
   const requiredChats = admin ? [] : deps.subscriptions.listChats();
+  const botStats = deps.stats?.publicTotals?.() || null;
   const text = texts.startText(lang, {
     firstName: ctx.from.first_name || '',
     quota,
     requiredChats,
     cacheTtlHours: settings.cacheTtlHours,
+    botStats,
   });
   const keyboard = kb.mainMenuKeyboard(lang, {
     isAdmin: admin,

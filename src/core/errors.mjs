@@ -29,7 +29,7 @@ export const ERROR_DEFS = {
 
 import { t, normalizeLanguage, defaultLanguage } from '../i18n/index.mjs';
 
-export function userMessageFor(code, lang = 'ar') {
+export function userMessageFor(code, lang = 'en') {
   const safeCode = code in ERROR_DEFS ? code : 'INTERNAL';
   const key = `errors.${safeCode}`;
   const normalized = normalizeLanguage(lang) || defaultLanguage();

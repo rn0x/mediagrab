@@ -41,7 +41,8 @@ test('settings persist to sqlite and reload in a new instance', () => {
   assert.equal(s2.get('maxVideoHeight'), 720);
   assert.equal(Object.keys(s2.all()).length, SETTING_KEYS.length);
   assert.match(describeSettingValue('maxVideoHeight', 720), /720p/);
-  assert.match(describeSettingValue('maintenanceMode', true), /مفعّل/);
+  assert.match(describeSettingValue('maintenanceMode', true), /Enabled/i);
+  assert.match(describeSettingValue('maintenanceMode', true, 'ar'), /مفعّل/);
 });
 
 test('classifyFailure maps common yt-dlp/gallery-dl errors to stable codes', () => {
