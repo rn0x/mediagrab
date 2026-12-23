@@ -1,30 +1,30 @@
-# GrabNest 🪺
+# MediaGrab
 
 <p align="center">
-  <img src="assets/brand/banner.png" alt="GrabNest — Save anything. From everywhere." width="100%">
+  <img src="assets/brand/banner.png" alt="MediaGrab — Save anything. From everywhere." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/rn0x/grabnest/actions/workflows/ci.yml"><img src="https://github.com/rn0x/grabnest/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/rn0x/mediagrab/actions/workflows/ci.yml"><img src="https://github.com/rn0x/mediagrab/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7C5CFF.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A522.13-22D3EE.svg" alt="Node.js >= 22.13">
   <img src="https://img.shields.io/badge/Docker-ready-FFB454.svg" alt="Docker ready">
 </p>
 
-**GrabNest** — *احفظ أي شيء. من كل مكان.* بوت تلغرام سريع وموثوق لتحميل **الفيديوهات، الصور (بما فيها الألبومات والكاروسيل)، والصوتيات** من:
+**MediaGrab** — *احفظ أي شيء. من كل مكان.* بوت تلغرام سريع وموثوق لتحميل **الفيديوهات، الصور (بما فيها الألبومات والكاروسيل)، والصوتيات** من:
 
 ▶️ يوتيوب • 🎬 تيك توك • 📸 إنستقرام • 📘 فيسبوك • 📌 بنترست • 👻 سناب شات • 🐦 X (تويتر) — وأكثر من 1000 موقع آخر تدعمه أدوات الاستخراج.
 
 مبني بـ **Node.js (ESM `.mjs`)** مع **grammY**، ومحرّكات **yt-dlp** + **gallery-dl**، ومزوّد **PO Token** ليوتيوب، و**ffmpeg** و**Deno** — كلها مُدارة تلقائياً داخل المشروع.
 
-🌐 **واجهة متعددة اللغات**: العربية (الافتراضية) • English • Русский • 简体中文 — ويمكن إضافة أي لغة أخرى عبر ملف JSON جديد في `locales/` بدون تعديل الكود.
+🌐 **واجهة متعددة اللغات**: الإنجليزية (الافتراضية) • العربية • Русский • 简体中文 — ويمكن إضافة أي لغة أخرى عبر ملف JSON جديد في `locales/` بدون تعديل الكود.
 
 ---
 
 ## ✨ المزايا
 
 <p align="center">
-  <img src="assets/brand/features.png" alt="GrabNest feature overview" width="100%">
+  <img src="assets/brand/features.png" alt="MediaGrab feature overview" width="100%">
 </p>
 
 - **طابور مهام دائم (SQLite)** يتحمل انقطاع البوت وإعادة التشغيل: كل الطلبات المقبولة محفوظة، والمهام العالقة تُستأنف تلقائياً.
@@ -58,8 +58,8 @@
 
 ```bash
 # 0) المستودع
-git clone https://github.com/rn0x/grabnest.git
-cd grabnest
+git clone https://github.com/rn0x/mediagrab.git
+cd mediagrab
 
 # 1) الإعدادات
 cp .env.example .env        # في PowerShell: Copy-Item .env.example .env
@@ -73,9 +73,9 @@ docker compose logs -f bot
 docker compose ps
 ```
 
-> الصورة اسمها `grabnest:latest` والحاويات `grabnest-bot` و `grabnest-pot`.
+> الصورة اسمها `mediagrab:latest` والحاويات `mediagrab-bot` و `mediagrab-pot`.
 
-- البيانات الدائمة (قاعدة البيانات، الكاش 24 ساعة، الكوكيز، حالة الأدوات، اللوجات) في مجلد Docker volume باسم `botdata` مربوط بـ `/data`.
+- البيانات الدائمة (قاعدة البيانات، الكاش 24 ساعة، الكوكيز، حالة الأدوات، اللوجات) في مجلد Docker volume باسم `mediagrab_botdata` مربوط بـ `/data`.
 - الصورة تتضمن مسبقاً: Node 26، yt-dlp + gallery-dl + بلجن bgutil، Deno 2.9، FFmpeg، aria2c، tini.
 - خدمة `pot-provider` (صورة `brainicism/bgutil-ytdlp-pot-provider:2.0.2`) تعمل تلقائياً لتوليد PO Tokens ليوتيوب. يجب أن يبقى رقم نسخة الصورة مطابقاً لـ `BGUTIL_VERSION` في `Dockerfile`/`docker-compose.yml`.
 - بناء معمارية مختلفة (مثل ARM): `docker compose build --build-arg TARGETARCH=arm64`.
@@ -356,7 +356,7 @@ AGENTS.md                   دليل تطوير للوكلاء/المساهمي�
 
 ## 🎨 الهوية البصرية (Brand)
 
-اسم المشروع **GrabNest** وشعاره عشّ رقمي يحتضن زر تشغيل — يجمع كل وسائطك من كل المنصات في مكان واحد.
+اسم المشروع **MediaGrab** وشعاره زر تشغيل ذهبي-مرجاني تحيط به أشرطة بنفسجية-سماوية ترمز إلى سحب الوسائط من كل المنصات إلى مكان واحد.
 
 | الأصل | الملف | الاستخدام |
 |---|---|---|
@@ -376,4 +376,4 @@ AGENTS.md                   دليل تطوير للوكلاء/المساهمي�
 - استخدم البوت لتحميل المحتوى الذي تملك حق الوصول إليه/استخدامه فقط، مع احترام حقوق الملكية وشروط استخدام المنصات.
 - روابط البروفايلات/القنوات/البوردات/قوائم التشغيل غير مدعومة عمداً (لحماية الحصص والطابور وتجنب التحميل الجماعي غير المحدود)؛ أرسل رابط المنشور/الفيديو/الصورة المحدد.
 - الكوكيز على مسؤوليتك؛ استخدام حساب حقيقي قد يؤدي إلى تقييده.
-- المشروع مفتوح المصدر تحت رخصة **MIT** — راجع [`LICENSE`](LICENSE). المستودع: [github.com/rn0x/grabnest](https://github.com/rn0x/grabnest).
+- المشروع مفتوح المصدر تحت رخصة **MIT** — راجع [`LICENSE`](LICENSE). المستودع: [github.com/rn0x/mediagrab](https://github.com/rn0x/mediagrab).

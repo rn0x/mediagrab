@@ -63,7 +63,7 @@ docker run --rm -v media-downloader_botdata:/data -v "$PWD:/backup" alpine \
 #   then set TELEGRAM_API_ROOT=http://host:8081 and restart the bot.
 ```
 
-Volume name is `<compose-project>_botdata` (default project = directory name, e.g. `grabnest_botdata` when cloned as `grabnest`). SQLite runs in WAL mode; stop the container or use `sqlite3 .backup` for consistent DB snapshots.
+Volume name is `<compose-project>_botdata` (default project = directory name, e.g. `mediagrab_botdata` when cloned as `mediagrab`). SQLite runs in WAL mode; stop the container or use `sqlite3 .backup` for consistent DB snapshots.
 
 ## Troubleshooting matrix
 

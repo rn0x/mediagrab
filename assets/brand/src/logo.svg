@@ -19,17 +19,17 @@
       <stop offset="0" stop-color="#FF9F5A" stop-opacity="0.24"/>
       <stop offset="1" stop-color="#FF9F5A" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="nestBack" x1="240" y1="500" x2="784" y2="500" gradientUnits="userSpaceOnUse">
+    <linearGradient id="grabBack" x1="240" y1="500" x2="784" y2="500" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#6D5DF6"/>
       <stop offset="0.5" stop-color="#5C7CFA"/>
       <stop offset="1" stop-color="#2BC7E8"/>
     </linearGradient>
-    <linearGradient id="nestA" x1="190" y1="600" x2="834" y2="640" gradientUnits="userSpaceOnUse">
+    <linearGradient id="grabA" x1="190" y1="600" x2="834" y2="640" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#9A6BFF"/>
       <stop offset="0.5" stop-color="#5F7BFF"/>
       <stop offset="1" stop-color="#22D3EE"/>
     </linearGradient>
-    <linearGradient id="nestB" x1="250" y1="690" x2="774" y2="690" gradientUnits="userSpaceOnUse">
+    <linearGradient id="grabB" x1="250" y1="690" x2="774" y2="690" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#22D3EE"/>
       <stop offset="0.5" stop-color="#7C7CFF"/>
       <stop offset="1" stop-color="#B15CFF"/>
@@ -49,7 +49,7 @@
     <filter id="playShadow" x="-60%" y="-60%" width="220%" height="220%">
       <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#FF7650" flood-opacity="0.5"/>
     </filter>
-    <filter id="nestGlow" x="-40%" y="-60%" width="180%" height="240%">
+    <filter id="grabGlow" x="-40%" y="-60%" width="180%" height="240%">
       <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#586BFF" flood-opacity="0.5"/>
     </filter>
     <clipPath id="squircle">
@@ -78,8 +78,8 @@
   <!-- ground shadow -->
   <ellipse cx="512" cy="792" rx="252" ry="36" fill="#020617" opacity="0.6" filter="url(#soft)"/>
 
-  <!-- back rim of the nest (sits behind the play button) -->
-  <path d="M 238 548 C 322 468 702 468 786 548" fill="none" stroke="url(#nestBack)" stroke-width="46" stroke-linecap="round" opacity="0.92"/>
+  <!-- back grab arc (sits behind the play button) -->
+  <path d="M 238 548 C 322 468 702 468 786 548" fill="none" stroke="url(#grabBack)" stroke-width="46" stroke-linecap="round" opacity="0.92"/>
 
   <!-- play button core -->
   <g filter="url(#playShadow)">
@@ -88,17 +88,17 @@
     <path d="M 474 606 C 474 616 484 621 493 616 L 540 585" fill="none" stroke="#B4361F" stroke-opacity="0.25" stroke-width="10" stroke-linecap="round"/>
   </g>
 
-  <!-- woven twig curls at the sides -->
+  <!-- grab sweep accents at the sides -->
   <path d="M 190 566 C 156 544 136 512 128 478" fill="none" stroke="#8B5CF6" stroke-width="20" stroke-linecap="round"/>
   <path d="M 834 566 C 868 544 888 512 896 478" fill="none" stroke="#22D3EE" stroke-width="20" stroke-linecap="round"/>
   <path d="M 258 648 C 236 636 214 614 202 588" fill="none" stroke="#6D7CFF" stroke-width="15" stroke-linecap="round" opacity="0.85"/>
   <path d="M 766 648 C 788 636 810 614 822 588" fill="none" stroke="#9D7BFF" stroke-width="15" stroke-linecap="round" opacity="0.85"/>
 
-  <!-- front nest ribbons -->
-  <g filter="url(#nestGlow)">
-    <path d="M 190 566 C 288 706 736 706 834 566" fill="none" stroke="url(#nestA)" stroke-width="58" stroke-linecap="round"/>
-    <path d="M 262 646 C 360 782 664 782 762 646" fill="none" stroke="url(#nestB)" stroke-width="44" stroke-linecap="round" opacity="0.96"/>
-    <path d="M 340 714 C 424 814 600 814 684 714" fill="none" stroke="url(#nestA)" stroke-width="34" stroke-linecap="round" opacity="0.82"/>
+  <!-- front grab ribbons -->
+  <g filter="url(#grabGlow)">
+    <path d="M 190 566 C 288 706 736 706 834 566" fill="none" stroke="url(#grabA)" stroke-width="58" stroke-linecap="round"/>
+    <path d="M 262 646 C 360 782 664 782 762 646" fill="none" stroke="url(#grabB)" stroke-width="44" stroke-linecap="round" opacity="0.96"/>
+    <path d="M 340 714 C 424 814 600 814 684 714" fill="none" stroke="url(#grabA)" stroke-width="34" stroke-linecap="round" opacity="0.82"/>
   </g>
 
   <!-- highlights on ribbons -->

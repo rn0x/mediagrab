@@ -38,7 +38,7 @@ const dataDir = path.resolve(env.DATA_DIR || path.join(ROOT_DIR, 'data'));
 const telegramApiRoot = (env.TELEGRAM_API_ROOT || '').trim().replace(/\/+$/, '');
 
 export const config = {
-  appName: 'GrabNest',
+  appName: 'MediaGrab',
   rootDir: ROOT_DIR,
   appVersion: '1.0.0',
   dataDir,

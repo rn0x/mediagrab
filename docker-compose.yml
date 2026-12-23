@@ -1,10 +1,11 @@
 # ============================================================
-#  GrabNest - docker compose
+#  MediaGrab - docker compose
 #  Usage:
 #    cp .env.example .env   (then edit BOT_TOKEN and ADMIN_IDS)
 #    docker compose up -d --build
 #    docker compose logs -f bot
 # ============================================================
+name: mediagrab
 services:
   bot:
     build:
@@ -16,8 +17,8 @@ services:
         GALLERYDL_VERSION: ${GALLERYDL_VERSION:-1.32.23}
         BGUTIL_VERSION: ${BGUTIL_VERSION:-2.0.2}
         DENO_VERSION: ${DENO_VERSION:-2.9.10}
-    image: grabnest:latest
-    container_name: grabnest-bot
+    image: mediagrab:latest
+    container_name: mediagrab-bot
     restart: unless-stopped
     environment:
       BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
@@ -49,7 +50,7 @@ services:
   # The image tag must match BGUTIL_VERSION installed in the bot image.
   pot-provider:
     image: brainicism/bgutil-ytdlp-pot-provider:2.0.2
-    container_name: grabnest-pot
+    container_name: mediagrab-pot
     restart: unless-stopped
     init: true
     logging:

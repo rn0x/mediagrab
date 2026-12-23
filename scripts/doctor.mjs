@@ -7,7 +7,7 @@ import { ToolManager } from '../src/tools/manager.mjs';
 async function main() {
   ensureDataDirs();
   initLogger({ level: 'error' });
-  console.log('GrabNest - Doctor');
+  console.log('MediaGrab - Doctor');
   console.log(`   data dir : ${config.dataDir}`);
   console.log(`   node     : ${process.version}`);
 

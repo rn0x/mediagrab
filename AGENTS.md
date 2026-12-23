@@ -1,6 +1,6 @@
-# AGENTS.md — GrabNest
+# AGENTS.md — MediaGrab
 
-GrabNest: English-default (fallback language) Telegram bot with Arabic / Russian / Chinese UI (private chats only) that downloads video / images / audio from YouTube, TikTok,
+MediaGrab: English-default (fallback language) Telegram bot with Arabic / Russian / Chinese UI (private chats only) that downloads video / images / audio from YouTube, TikTok,
 Instagram, Facebook, Pinterest, Snapchat, X and 1000+ sites. Node.js ESM (`.mjs`), no build step, no TypeScript.
 UI strings live in `locales/*.json` (drop in a new JSON file to add a language — see `i18n-translations` skill).
 

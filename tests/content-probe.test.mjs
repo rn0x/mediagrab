@@ -365,7 +365,7 @@ test('setBotProfile syncs clean English profile texts for default and every loca
   assert.ok(descs.some((c) => c[2]?.language_code === 'en'));
   for (const c of shorts) assert.equal(c[1], BOT_SHORT_DESCRIPTION);
   for (const c of descs) assert.equal(c[1], BOT_DESCRIPTION);
-  assert.equal(/GrabNest/i.test(`${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
+  assert.equal(/(GrabNest|MediaGrab)/i.test(`${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
   assert.equal(/[\p{Extended_Pictographic}]/u.test(`${BOT_SHORT_DESCRIPTION}\n${BOT_DESCRIPTION}`), false);
   assert.match(BOT_DESCRIPTION, /Smart content detection/);
 

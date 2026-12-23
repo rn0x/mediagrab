@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ============================================================
-#  GrabNest - production image
+#  MediaGrab - production image
 #  Includes: Node.js 26, Python venv with yt-dlp + gallery-dl +
 #  bgutil PO-token plugin, FFmpeg, Deno, aria2c.
 # ============================================================

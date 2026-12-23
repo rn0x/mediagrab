@@ -147,7 +147,7 @@ test('catalogs are emoji-free, use the single /start menu and have no internal h
       assert.ok(data[key], `${path.basename(file)} missing ${key}`);
     }
     for (const [key, value] of Object.entries(data)) {
-      if (key.startsWith('start.')) assert.equal(/GrabNest/i.test(value), false, `${path.basename(file)}:${key} should not mention the bot name`);
+      if (key.startsWith('start.')) assert.equal(/(GrabNest|MediaGrab)/i.test(value), false, `${path.basename(file)}:${key} should not mention the bot name`);
     }
     // The consumer-facing start copy must not expose internal cookie/admin details.
     const startTextAll = Object.entries(data)
@@ -232,10 +232,10 @@ test('localized settings, errors and texts work per language', () => {
   assert.equal(/[\p{Extended_Pictographic}]/u.test(menuEn), false);
   const menuWithChannels = kb.mainMenuKeyboard('en', {
     isAdmin: true,
-    requiredChats: [{ chat_id: -1001, title: 'GrabNest News', invite_link: 'https://t.me/grabnest_news' }],
+    requiredChats: [{ chat_id: -1001, title: 'MediaGrab News', invite_link: 'https://t.me/mediagrab_news' }],
   });
   const menuJson = JSON.stringify(menuWithChannels);
-  assert.ok(menuJson.includes('https://t.me/grabnest_news'));
+  assert.ok(menuJson.includes('https://t.me/mediagrab_news'));
   assert.ok(menuJson.includes('subchk'));
   assert.ok(menuJson.includes('I have subscribed'));
   assert.ok(menuJson.includes('ad:home'));

@@ -85,7 +85,7 @@ description: "Add, edit or troubleshoot bot languages: locales/*.json catalogs, 
 ## Style rules
 
 - English is the default/fallback language and reference for new keys; keep `en.json`, `ar.json`, `ru.json`, `zh.json` in parity.
-  The `/start` copy must not mention the bot name (`GrabNest`) — enforced by `tests/i18n.test.mjs`.
+  The `/start` copy must not mention the bot name (`MediaGrab`) — enforced by `tests/i18n.test.mjs`.
 - Bot Telegram profile texts (short description + description) are managed in `src/bot/bot.mjs` (`setBotProfile`, English, clean, no emoji) and synced on startup for default + all `languageCodes()`.
 - Russian: use «ё» normally, keep commands `/start`, `/stats`, `/language`, `/admin` untranslated.
 - Chinese: Simplified; keep Latin terms like yt-dlp, gallery-dl, ffmpeg, deno, Telegram, IP, Cookies as-is; keep commands unchanged.

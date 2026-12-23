@@ -39,4 +39,4 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build production image
-        run: docker build -t grabnest:ci .
+        run: docker build -t mediagrab:ci .
